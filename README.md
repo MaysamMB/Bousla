@@ -20,9 +20,10 @@ Bousla is a competition prototype built by a student team. It is not a productio
 
 ## Team
 
-[TEAM: add each member's name and area, as they'd like to be credited]
-
 - **Maysam Baradiya**: backend, security, integration and deployment lead. Firebase setup and security rules, student profiles and Google sign-in, career-path data (ESCO and local job ads), AI fallbacks, pull-request reviews and deployments.
+- **Yasmeen Al Natsha**
+- **Lenaa Dagagmmah**
+- **Suha Al Tamimi**
 
 ## Status (26 Nov 2026, checks updated 28 Nov)
 
