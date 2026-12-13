@@ -152,6 +152,28 @@ the Firebase console (24 Nov 2026), so the app uses **reCAPTCHA Enterprise**
 
 The site also needs `www.google.com/recaptcha` at the venue.
 
+**Token refresh:** the app turns on automatic refresh, so the short-lived
+App Check token is renewed in the background during a long session.
+
+**Local development (debug provider).** `localhost` is on the reCAPTCHA key,
+so `.\bousla run` normally works as is. If reCAPTCHA is refused locally
+(for example on another port or host), use the debug provider:
+
+1. In `src/app/firebase.env.json` set `"FIREBASE_APPCHECK_DEBUG": true`.
+2. `.\bousla run` (a debug build). The browser console prints
+   `App Check debug token: …` once.
+3. Firebase console → **App Check → Apps → `bousla-web` → ⋮ → Manage debug
+   tokens → Add**, paste it, give it your name.
+4. Treat the token like a password: never commit or share it, and delete it
+   in the console when you no longer need it.
+
+The setting is ignored in release builds (`flutter build web`, used by
+`.\bousla deploy`), so the deployed site always uses reCAPTCHA Enterprise.
+
+**Before enforcing more services:** App Check → **APIs** shows, per service,
+how many requests were verified. Enforce a service only when almost all of
+its requests are verified, and only after testing the site end to end.
+
 ## Approved instructors
 
 Creating an account is not enough to be an instructor: the security rules

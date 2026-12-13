@@ -19,6 +19,7 @@ class FirebaseConfig {
     required this.useEmulator,
     required this.emulatorHost,
     this.appCheckSiteKey = '',
+    this.appCheckDebug = false,
   });
 
   factory FirebaseConfig.fromEnvironment() => const FirebaseConfig(
@@ -34,6 +35,7 @@ class FirebaseConfig {
           defaultValue: 'localhost',
         ),
         appCheckSiteKey: String.fromEnvironment('FIREBASE_APPCHECK_SITE_KEY'),
+        appCheckDebug: bool.fromEnvironment('FIREBASE_APPCHECK_DEBUG'),
       );
 
   final String apiKey;
@@ -52,6 +54,13 @@ class FirebaseConfig {
   /// reCAPTCHA Enterprise (Fraud Defense) *site* key for App Check. Public;
   /// it is also entered in the Firebase console. Empty: App Check is off.
   final String appCheckSiteKey;
+
+  /// Local development only: use App Check's debug provider instead of
+  /// reCAPTCHA. Honoured in debug builds only (`flutter run`), never in the
+  /// release build that is deployed. The browser console prints a debug
+  /// token the first time; register it in the Firebase console (App Check →
+  /// Apps → the web app → Manage debug tokens).
+  final bool appCheckDebug;
 
   bool get isConfigured => projectId.isNotEmpty;
 }
