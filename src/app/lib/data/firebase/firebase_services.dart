@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../../app_services.dart';
 import 'firebase_auth_service.dart';
@@ -30,12 +31,12 @@ Future<AppServices> firebaseServices(FirebaseConfig config) async {
   // App Check proves requests come from our web app, so nobody can use the
   // project's Gemini quota with the (public) web settings. Not used with the
   // emulators. Enforcement is switched on in the Firebase console.
-  if (!config.useEmulator && config.appCheckSiteKey.isNotEmpty) {
-    await FirebaseAppCheck.instance.activate(
-      // reCAPTCHA Enterprise ("Fraud Defense"): the classic v3 provider no
-      // longer accepts new registrations in the Firebase console.
-      providerWeb: ReCaptchaEnterpriseProvider(config.appCheckSiteKey),
-    );
+  final appCheck = appCheckWebProvider(config, debugBuild: kDebugMode);
+  if (appCheck != null) {
+    await FirebaseAppCheck.instance.activate(providerWeb: appCheck);
+    // Tokens are short-lived: keep them refreshed in the background, so a
+    // long lecture does not end with refused AI requests.
+    await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
   }
   final auth = FirebaseAuth.instance;
   final db = FirebaseFirestore.instance;
@@ -65,4 +66,19 @@ Future<AppServices> firebaseServices(FirebaseConfig config) async {
       ensureParticipant: authService.ensureParticipant,
     ),
   );
+}
+
+/// The App Check provider for the web app, or null when App Check is off
+/// (emulators, or no site key). reCAPTCHA Enterprise ("Fraud Defense"): the
+/// classic v3 provider no longer accepts new registrations in the Firebase
+/// console. The debug provider is used only when asked for AND in a debug
+/// build, so a release build can never ship it.
+WebProvider? appCheckWebProvider(
+  FirebaseConfig config, {
+  required bool debugBuild,
+}) {
+  if (config.useEmulator) return null;
+  if (config.appCheckDebug && debugBuild) return WebDebugProvider();
+  if (config.appCheckSiteKey.trim().isEmpty) return null;
+  return ReCaptchaEnterpriseProvider(config.appCheckSiteKey.trim());
 }
