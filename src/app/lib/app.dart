@@ -114,30 +114,44 @@ class BouslaApp extends StatelessWidget {
     );
   }();
 
-  /// Dark: midnight pages, indigo surfaces, signal-teal actions.
+  // Dark theme, softened for long reading (Dec 2026): Bousla's navy, lighter
+  // and less saturated; off-white text instead of pure white; a calmer teal.
+  // Text contrast stays high: nightText on nightBase about 13:1,
+  // nightMuted on nightCard about 7:1.
+  static const nightBase = Color(0xFF141B2D);
+  static const nightCard = Color(0xFF1B2438);
+  static const nightCardHigh = Color(0xFF232D44);
+  static const nightCardHighest = Color(0xFF2B3650);
+  static const nightLine = Color(0xFF34405C);
+  static const nightText = Color(0xFFE4E8F1);
+  static const nightMuted = Color(0xFFA9B2C7);
+  static const calmTeal = Color(0xFF5FD3B5);
+
+  /// Dark: soft navy pages, slightly lighter cards, calm-teal actions.
   static final darkTheme = () {
     final colors = ColorScheme.fromSeed(
       seedColor: signalTeal,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: signalTeal,
-      onPrimary: midnight,
-      tertiary: directionGold,
-      onTertiary: midnight,
-      surface: midnight,
-      onSurface: Colors.white,
-      surfaceContainerLowest: midnight,
-      surfaceContainerLow: indigo,
-      surfaceContainer: indigo,
-      surfaceContainerHigh: const Color(0xFF1A2C63),
-      surfaceContainerHighest: const Color(0xFF223672),
-      outlineVariant: const Color(0xFF26386E),
+      primary: calmTeal,
+      onPrimary: nightBase,
+      tertiary: const Color(0xFFF2B54A),
+      onTertiary: nightBase,
+      surface: nightBase,
+      onSurface: nightText,
+      onSurfaceVariant: nightMuted,
+      surfaceContainerLowest: nightBase,
+      surfaceContainerLow: nightCard,
+      surfaceContainer: nightCard,
+      surfaceContainerHigh: nightCardHigh,
+      surfaceContainerHighest: nightCardHighest,
+      outlineVariant: nightLine,
     );
     return ThemeData(
       colorScheme: colors,
       useMaterial3: true,
-      scaffoldBackgroundColor: midnight,
-      appBarTheme: const AppBarTheme(backgroundColor: midnight),
+      scaffoldBackgroundColor: nightBase,
+      appBarTheme: const AppBarTheme(backgroundColor: nightBase),
       fontFamily: _font,
       fontFamilyFallback: _fallback,
     );
