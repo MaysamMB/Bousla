@@ -88,6 +88,18 @@
       opacity: 0; animation: bousla-fade .6s ease 4s forwards;
     }
     html.light #bousla-splash .slow { color: #5B6480; }
+    #bousla-splash .stuck {
+      position: absolute; bottom: 64px; left: 16px; right: 16px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      font-size: 13px; line-height: 1.7; color: rgba(255,255,255,.75);
+    }
+    #bousla-splash .stuck button {
+      margin: 10px auto 0; display: block; padding: 8px 18px; border-radius: 20px;
+      border: 1px solid #34E3B6; background: transparent; color: #34E3B6; font: inherit;
+    }
+    #bousla-splash .stuck .code { margin-top: 8px; font-size: 11px; opacity: .6; word-break: break-all; }
+    html.light #bousla-splash .stuck { color: #0B1230; }
+    html.light #bousla-splash .stuck button { color: #0E7C6A; border-color: #0E7C6A; }
     @keyframes bousla-draw { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
     @keyframes bousla-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
     @keyframes bousla-bar { from { left: -66%; } to { left: 100%; } }
@@ -126,6 +138,34 @@
     <div class="bar" aria-hidden="true"></div>
   </div>
   <script>
+    // If the app has not drawn after 15 s, say where startup stopped instead
+    // of loading forever (seen on iPhone, Dec 2026). The app reports its
+    // stage in window.bouslaStage (lib/shared/startup_stage_web.dart); errors
+    // before it starts are caught here. Only the stage and the error's first
+    // line are shown: no keys or personal data.
+    (function () {
+      var firstError = '';
+      function note(msg) { if (!firstError && msg) firstError = String(msg).split('\n')[0].slice(0, 160); }
+      window.addEventListener('error', function (e) { note(e && (e.message || (e.target && e.target.src))); }, true);
+      window.addEventListener('unhandledrejection', function (e) { note(e && e.reason && (e.reason.message || e.reason)); });
+      setTimeout(function () {
+        var el = document.getElementById('bousla-splash');
+        if (!el) return;
+        var box = document.createElement('div');
+        box.className = 'stuck';
+        box.setAttribute('dir', 'rtl');
+        var stage = window.bouslaStage || 'loading';
+        box.innerHTML = '<div lang="ar">يستغرق التحميل وقتًا أطول من المعتاد.</div>' +
+          '<div lang="en" dir="ltr">Loading is taking longer than usual.</div>' +
+          '<button type="button">أعد المحاولة · Try again</button>' +
+          '<div class="code" dir="ltr"></div>';
+        box.querySelector('.code').textContent = stage + (firstError ? ' · ' + firstError : '');
+        box.querySelector('button').addEventListener('click', function () { location.reload(); });
+        var slow = el.querySelector('.slow');
+        if (slow) slow.remove();
+        el.appendChild(box);
+      }, 15000);
+    })();
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('bousla-splash');
       if (!el) return;

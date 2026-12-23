@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 
 import '../../app_services.dart';
 import 'firebase_auth_service.dart';
@@ -18,7 +18,20 @@ import 'gemini_resource_suggester.dart';
 import 'gemini_teaching_draft_generator.dart';
 
 /// Connects to Firebase and returns services backed by Firestore.
-Future<AppServices> firebaseServices(FirebaseConfig config) async {
+/// The longest the whole Firebase startup may take before the app shows a
+/// message instead of loading forever.
+const startupTimeout = Duration(seconds: 25);
+
+/// The longest App Check may take to start. It protects the Gemini quota but
+/// must never keep the app from opening: past this, the app opens without it
+/// (AI requests are then refused, the rest works).
+const appCheckTimeout = Duration(seconds: 8);
+
+Future<AppServices> firebaseServices(
+  FirebaseConfig config, {
+  void Function(String stage)? onStage,
+}) async {
+  onStage?.call('firebase-init');
   await Firebase.initializeApp(
     options: FirebaseOptions(
       apiKey: config.apiKey,
@@ -33,11 +46,20 @@ Future<AppServices> firebaseServices(FirebaseConfig config) async {
   // emulators. Enforcement is switched on in the Firebase console.
   final appCheck = appCheckWebProvider(config, debugBuild: kDebugMode);
   if (appCheck != null) {
-    await FirebaseAppCheck.instance.activate(providerWeb: appCheck);
-    // Tokens are short-lived: keep them refreshed in the background, so a
-    // long lecture does not end with refused AI requests.
-    await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
+    onStage?.call('app-check');
+    try {
+      await () async {
+        await FirebaseAppCheck.instance.activate(providerWeb: appCheck);
+        // Tokens are short-lived: keep them refreshed in the background, so
+        // a long lecture does not end with refused AI requests.
+        await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
+      }()
+          .timeout(appCheckTimeout);
+    } catch (e) {
+      debugPrint('Bousla: App Check did not start ($e); opening without it.');
+    }
   }
+  onStage?.call('services');
   final auth = FirebaseAuth.instance;
   final db = FirebaseFirestore.instance;
   if (config.useEmulator) {
