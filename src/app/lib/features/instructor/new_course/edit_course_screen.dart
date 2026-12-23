@@ -10,6 +10,7 @@ import '../../../shared/widgets/language_switcher.dart';
 import '../content_review/generate_from_material.dart';
 import 'course_topics.dart';
 import 'new_course_screen.dart';
+import '../../../shared/widgets/ai_report_button.dart';
 
 /// What happened on the edit screen (popped to the session screen).
 enum CourseEditResult { saved, deleted }
@@ -344,7 +345,7 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
                         l.instructorTopicsChapterNote,
                         style: theme.textTheme.bodySmall,
                       ),
-                      if (_problem case final problem?)
+                      if (_problem case final problem?) ...[
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
@@ -352,6 +353,12 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
                             style: TextStyle(color: theme.colorScheme.error),
                           ),
                         ),
+                        AiReportButton(
+                          feature: 'course_topics',
+                          problem: problem.name,
+                          role: 'instructor',
+                        ),
+                      ],
                       if (_chapter case (final added, final repeated))
                         Padding(
                           padding: const EdgeInsets.only(top: 6),

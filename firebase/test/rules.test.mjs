@@ -734,3 +734,34 @@ describe('private follow-up ("test my understanding again")', () => {
     }
   });
 });
+
+describe('ai reports', () => {
+  const report = (extra = {}) => ({
+    feature: 'question_drafting', problem: 'busy', role: 'instructor',
+    language: 'ar', created_at: serverTimestamp(), ...extra,
+  });
+
+  test('anyone signed in sends a report; nobody reads it from the app', async () => {
+    const ref = doc(collection(student(), 'ai_reports'));
+    await assertSucceeds(setDoc(ref, report({ role: 'student', comment: 'كان بطيء', detail: '503' })));
+    await assertSucceeds(setDoc(doc(collection(instructor(), 'ai_reports')), report()));
+    await assertFails(setDoc(doc(collection(nobody(), 'ai_reports')), report()));
+    await assertFails(getDoc(ref));
+    await assertFails(getDoc(doc(instructor(), 'ai_reports', ref.id)));
+    await assertFails(getDocs(collection(instructor(), 'ai_reports')));
+    await assertFails(updateDoc(ref, { comment: 'x' }));
+    await assertFails(deleteDoc(ref));
+  });
+
+  test('a report holds only its fields, within size', async () => {
+    const add = (r) => setDoc(doc(collection(student(), 'ai_reports')), r);
+    await assertFails(add(report({ uid: 'student1' })));
+    await assertFails(add(report({ role: 'admin' })));
+    await assertFails(add(report({ comment: 'x'.repeat(1001) })));
+    await assertFails(add(report({ detail: 'x'.repeat(601) })));
+    await assertFails(add(report({ created_at: new Date(0) })));
+    const { feature, ...noFeature } = report();
+    await assertFails(add(noFeature));
+  });
+});
+

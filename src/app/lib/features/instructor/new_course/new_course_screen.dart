@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/language_switcher.dart';
 import '../content_review/generate_from_material.dart';
 import 'course_topics.dart';
+import '../../../shared/widgets/ai_report_button.dart';
 
 /// An instructor adds a course: its name, and its topics. AI may propose
 /// the topics from the course material (syllabus, notes, slides); the
@@ -221,7 +222,7 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
                     ],
                   ),
                 ),
-              if (problem != null)
+              if (problem != null) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
@@ -229,6 +230,12 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
+                AiReportButton(
+                  feature: 'course_topics',
+                  problem: problem.name,
+                  role: 'instructor',
+                ),
+              ],
               if (proposal != null && (proposal.$1 > 0 || _repeated > 0))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

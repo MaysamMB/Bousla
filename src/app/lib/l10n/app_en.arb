@@ -267,7 +267,7 @@
     "instructorTopicsTitle": "Topics",
     "instructorTopicsHint": "Questions, students' feedback and the knowledge map are organised by topic. AI can propose the topics from the course material; keep, rename or untick each one, or add your own.",
     "instructorTopicsPropose": "Propose topics from the material (AI)",
-    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF or text). A course in several chapters: start with one file, then add the others. The file is sent to the AI to read and is not stored.",
+    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF, PowerPoint .pptx, Word .docx or text). A course in several chapters: start with one file, then add the others. The file is sent to the AI to read and is not stored.",
     "instructorTopicsWorking": "Reading the material…",
     "instructorTopicsProposed": "AI proposed {count} topics. Check each one before creating the course.",
     "@instructorTopicsProposed": {"placeholders": {"count": {"type": "int"}}},
@@ -289,7 +289,7 @@
     "reviewAiGenerate":  "Draft questions from material (AI)",
     "reviewAiDialogTitle":  "Draft questions from your material",
     "reviewAiPrivacy":  "The file is sent to Google Gemini (through Firebase) to suggest questions in Arabic and English. It is not stored. Do not upload files with personal data. Every suggested question stays a draft until you review it.",
-    "reviewAiPickFile":  "Choose a file (PDF or text)",
+    "reviewAiPickFile":  "Choose a file (PDF, PowerPoint, Word or text)",
     "reviewAiFileChosen":  "{name} · {sizeKb} KB",
     "@reviewAiFileChosen":  {
                                 "placeholders":  {
@@ -389,7 +389,7 @@
     "reviewAiErrorDailyQuota":  "Today\u0027s free Gemini limit is used up (the free tier allows only a few requests per day). It renews within 24 hours; existing drafts are not affected.",
     "reviewAiErrorBusy":  "Gemini is busy right now (a temporary load on Google\u0027s side; the app already retried and tried a second model). Try again in a minute.",
     "reviewAiErrorTooLarge":  "The file is too large (15 MB at most).",
-    "reviewAiErrorUnsupported":  "Only PDF, .txt and .md files are supported.",
+    "reviewAiErrorUnsupported":  "Supported files: PDF, PowerPoint (.pptx), Word (.docx), .txt and .md. For an old .ppt or .doc file, save it as .pptx/.docx or PDF first.",
     "reviewAiErrorEmpty":  "Gemini returned no answer. Try again, or try another file.",
     "reviewAiErrorNetwork":  "No answer from Gemini in time. Check the connection and try again.",
     "errorGeneric":  "Something went wrong. Please try again.",
@@ -920,5 +920,12 @@
     "instructorTopicsRepeated": "Already on the list, left out: {count}",
     "@instructorTopicsRepeated": {"placeholders": {"count": {"type": "int"}}},
     "instructorTopicsChapterAdded": "New topics from this file: {count}. Check each one before saving.",
-    "@instructorTopicsChapterAdded": {"placeholders": {"count": {"type": "int"}}}
+    "@instructorTopicsChapterAdded": {"placeholders": {"count": {"type": "int"}}},
+    "aiReportButton": "Send feedback about this problem",
+    "aiReportTitle": "Tell the Bousla team",
+    "aiReportWhatIsSent": "This sends the team: which AI feature failed, the kind of problem and its technical message (below, if any), the app language, and whether you are an instructor or a student. It does not send your files, answers, name or account.",
+    "aiReportComment": "What were you doing? (optional)",
+    "aiReportSend": "Send",
+    "aiReportSent": "Thank you. The team received it.",
+    "aiReportFailed": "Could not send. Check the connection and try again."
 }

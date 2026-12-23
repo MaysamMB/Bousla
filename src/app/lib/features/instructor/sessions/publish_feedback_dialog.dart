@@ -5,6 +5,7 @@ import '../../../data/feedback_publisher.dart';
 import '../../../data/models.dart';
 import '../../../l10n/app_localizations.dart';
 import 'share_feedback.dart';
+import '../../../shared/widgets/ai_report_button.dart';
 
 /// Opens the "Publish feedback" dialog for a closed [session]. Returns the
 /// result when feedback was published, null when cancelled.
@@ -80,9 +81,14 @@ class _PublishFeedbackDialogState extends State<PublishFeedbackDialog> {
                 result.profiles,
               ),
             ),
-            if (result.aiProblem != null) ...[
+            if (result.aiProblem case final problem?) ...[
               const SizedBox(height: 8),
               Text(l.instructorPublishAiFailed),
+              AiReportButton(
+                feature: 'feedback_explanations',
+                problem: problem.name,
+                role: 'instructor',
+              ),
             ],
             if (result.guardRejected > 0) ...[
               const SizedBox(height: 8),

@@ -8,6 +8,7 @@ import '../../../shared/language.dart';
 import '../content_review/generate_from_material.dart';
 import '../sessions/past_sessions_screen.dart' show sessionTitleText;
 import 'session_focus.dart';
+import '../../../shared/widgets/ai_report_button.dart';
 
 /// Asks AI to describe resources for the chosen concepts (one request). The
 /// descriptions are saved as pending, without links, and the dialog pops a
@@ -144,9 +145,8 @@ class _SuggestResourcesDialogState extends State<SuggestResourcesDialog> {
         modelName: suggester.modelName,
         suggestions: fresh,
       );
-      final links = result.dropped
-          .where((i) => i == SuggestionIssue.containsLink)
-          .length;
+      final links =
+          result.dropped.where((i) => i == SuggestionIssue.containsLink).length;
       final done = l.instructorResSuggestDone(
         fresh.length,
         result.dropped.length,
@@ -195,7 +195,8 @@ class _SuggestResourcesDialogState extends State<SuggestResourcesDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l.instructorResSuggestHelp, style: theme.textTheme.bodySmall),
+              Text(l.instructorResSuggestHelp,
+                  style: theme.textTheme.bodySmall),
               const SizedBox(height: 16),
               TextField(
                 controller: _request,
@@ -272,7 +273,7 @@ class _SuggestResourcesDialogState extends State<SuggestResourcesDialog> {
                 const SizedBox(height: 16),
                 const LinearProgressIndicator(),
               ],
-              if (_problem case final p?)
+              if (_problem case final p?) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
@@ -280,6 +281,12 @@ class _SuggestResourcesDialogState extends State<SuggestResourcesDialog> {
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
+                AiReportButton(
+                  feature: 'resource_suggestions',
+                  problem: p.name,
+                  role: 'instructor',
+                ),
+              ],
               if (_allDuplicates)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
