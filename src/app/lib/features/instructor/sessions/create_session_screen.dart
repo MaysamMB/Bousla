@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/language.dart';
 import '../../../shared/widgets/language_switcher.dart';
 import '../course_picker.dart';
+import '../new_course/edit_course_screen.dart';
 import '../new_course/new_course_screen.dart';
 import 'class_statistics_screen.dart';
 import 'join_qr.dart';
@@ -74,9 +75,9 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   }
 
   void _continue(Session open) => setState(() {
-    _session = open;
-    _openFound = null;
-  });
+        _session = open;
+        _openFound = null;
+      });
 
   Future<void> _closeFound(Session open) async {
     await ServicesScope.of(context).sessions.closeSession(open.id);
@@ -85,9 +86,9 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
 
   /// After a session is closed: back to "create" for a new one.
   void _startNew() => setState(() {
-    _session = null;
-    _content = _loadContent();
-  });
+        _session = null;
+        _content = _loadContent();
+      });
 
   /// Before creating: offer to review, edit or add questions first (the
   /// session uses the approved questions as they are at this moment).
@@ -144,6 +145,14 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   }
 
   // A block body: setState must not get a Future back.
+  /// Renames the course or its topics, or deletes it; then reloads.
+  Future<void> _editCourse(Course course) async {
+    final result = await Navigator.of(context).push<CourseEditResult>(
+      MaterialPageRoute(builder: (_) => EditCourseScreen(course: course)),
+    );
+    if (result != null && mounted) _reload();
+  }
+
   /// Adds a course (name and topics); it becomes the chosen course. Then
   /// offers to draft its questions from the material.
   Future<void> _newCourse() async {
@@ -170,8 +179,8 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   }
 
   void _reload() => setState(() {
-    _content = _loadContent();
-  });
+        _content = _loadContent();
+      });
 
   /// Review screen; the number of approved questions may change there.
   Future<void> _openReview() async {
@@ -255,14 +264,22 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                   onChanged: _reload,
                 ),
                 if (session == null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      key: const ValueKey('new-course'),
-                      onPressed: _newCourse,
-                      icon: const Icon(Icons.add),
-                      label: Text(l.instructorNewCourse),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      TextButton.icon(
+                        key: const ValueKey('new-course'),
+                        onPressed: _newCourse,
+                        icon: const Icon(Icons.add),
+                        label: Text(l.instructorNewCourse),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('edit-course'),
+                        onPressed: () => _editCourse(course),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(l.instructorEditCourse),
+                      ),
+                    ],
                   ),
                 const SizedBox(height: 8),
                 Text(l.instructorQuestionsAvailable(questions.length)),
@@ -283,8 +300,8 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed('/instructor/resources'),
+                    onPressed: () => Navigator.of(context)
+                        .pushNamed('/instructor/resources'),
                     icon: const Icon(Icons.library_books_outlined),
                     label: Text(l.instructorResTitle),
                   ),
@@ -357,10 +374,8 @@ class _LiveSessionPanel extends StatelessWidget {
           stream: sessions.watchResponses(session.id),
           builder: (context, snapshot) {
             final responses = snapshot.data ?? const [];
-            final participants = responses
-                .map((r) => r.participantId)
-                .toSet()
-                .length;
+            final participants =
+                responses.map((r) => r.participantId).toSet().length;
             return Text(
               l.instructorLiveCounts(participants, responses.length),
               textAlign: TextAlign.center,
@@ -417,8 +432,7 @@ class _LiveSessionPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   ShareFeedbackButton(session: current),
-                ]
-                else
+                ] else
                   FilledButton.icon(
                     onPressed: () =>
                         showPublishFeedbackDialog(context, current),
@@ -467,7 +481,8 @@ class _OpenSessionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.instructorOpenSessionFound, style: theme.textTheme.titleMedium),
+            Text(l.instructorOpenSessionFound,
+                style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(sessionTitleText(context, session)),
             Text(

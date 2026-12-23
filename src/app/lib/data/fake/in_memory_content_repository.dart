@@ -34,8 +34,11 @@ class InMemoryContentRepository implements ContentRepository {
 
   InMemoryContentRepository? _other(String courseId) => _added[courseId];
 
-  final Course _course;
+  Course _course;
   final List<Concept> _concepts;
+
+  /// The sample course was deleted with [deleteCourse].
+  var _deleted = false;
 
   /// Every version of every question.
   final List<QuestionView> _questions;
@@ -67,9 +70,52 @@ class InMemoryContentRepository implements ContentRepository {
 
   @override
   Future<List<Course>> listCourses() async => [
-        _course,
+        if (!_deleted) _course,
         for (final r in _added.values) r._course,
       ];
+
+  @override
+  Future<void> updateCourse(
+    String courseId, {
+    required LocalizedText name,
+    List<Concept> edited = const [],
+    List<NewCourseTopic> added = const [],
+    List<String> removed = const [],
+  }) async {
+    final repo = _other(courseId) ?? this;
+    repo._checkCourse(courseId);
+    repo._course =
+        Course(id: courseId, name: name, ownerId: repo._course.ownerId);
+    final byId = {for (final c in edited) c.id: c};
+    for (var i = 0; i < repo._concepts.length; i++) {
+      final old = repo._concepts[i];
+      if (byId[old.id] case final c?) {
+        repo._concepts[i] = Concept(
+          id: old.id,
+          name: c.name,
+          prerequisites: c.prerequisites,
+          status: old.status,
+        );
+      }
+    }
+    repo._concepts
+      ..removeWhere((c) => removed.contains(c.id))
+      ..addAll([
+        for (final t in added)
+          Concept(id: t.id, name: t.name, prerequisites: t.prerequisites),
+      ]);
+  }
+
+  @override
+  Future<void> deleteCourse(String courseId) async {
+    if (_added.remove(courseId) != null) return;
+    _checkCourse(courseId);
+    _deleted = true;
+    _concepts.clear();
+    _questions.clear();
+    _resources.clear();
+    _keys.clear();
+  }
 
   @override
   Future<Course> createCourse({
