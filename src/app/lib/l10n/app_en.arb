@@ -324,6 +324,13 @@
                                                  }
                             },
     "reviewAiOtherDrafts":  "Other drafts waiting for review",
+    "reviewTopicTitle": "{topic} ({count})",
+    "@reviewTopicTitle": {"placeholders": {"topic": {"type": "String"}, "count": {"type": "int"}}},
+    "reviewTopicNew": "{count} new from your last request",
+    "@reviewTopicNew": {"placeholders": {"count": {"type": "int"}}},
+    "reviewTopicOther": "No topic",
+    "reviewTopicSetAside": "Set this topic aside",
+    "reviewTopicsHint": "Grouped by topic. Open the topics you want and review each question; set aside the topics you do not need.",
     "reviewAiSummary":  "You asked for {requested} · Gemini wrote {returned} · {saved} saved for your review",
     "@reviewAiSummary":  {
                              "placeholders":  {
