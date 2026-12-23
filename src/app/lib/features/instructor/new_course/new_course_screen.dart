@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bousla_engine/bousla_engine.dart' show LocalizedText;
 import 'package:flutter/material.dart';
 
@@ -9,6 +11,7 @@ import '../../../shared/widgets/language_switcher.dart';
 import '../content_review/generate_from_material.dart';
 import 'course_topics.dart';
 import '../../../shared/widgets/ai_report_button.dart';
+import '../../../data/ai/course_material_keeper.dart';
 
 /// An instructor adds a course: its name, and its topics. AI may propose
 /// the topics from the course material (syllabus, notes, slides); the
@@ -135,8 +138,10 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
         topics: courseTopicsFrom(_rows),
         modelName: _modelName,
       );
+      // Kept as text for 3 days (PDFs are read by AI first), in the
+      // background: the course is ready now.
       for (final m in _materials) {
-        services.recentMaterials.add(course.id, m);
+        unawaited(keepCourseMaterial(services, course.id, m));
       }
       services.selectedCourseId.value = course.id;
       if (mounted) Navigator.of(context).pop(course);

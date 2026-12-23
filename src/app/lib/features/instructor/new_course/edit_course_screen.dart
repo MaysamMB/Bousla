@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bousla_engine/bousla_engine.dart' show Concept, LocalizedText;
 import 'package:flutter/material.dart';
 
@@ -11,6 +13,7 @@ import '../content_review/generate_from_material.dart';
 import 'course_topics.dart';
 import 'new_course_screen.dart';
 import '../../../shared/widgets/ai_report_button.dart';
+import '../../../data/ai/course_material_keeper.dart';
 
 /// What happened on the edit screen (popped to the session screen).
 enum CourseEditResult { saved, deleted }
@@ -231,7 +234,11 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
         final (rows, repeated) =
             chapterRows(result.accepted, _rows, 'f${_files.length + 1}_');
         _files.add(file.name);
-        ServicesScope.of(context).recentMaterials.add(widget.course.id, file);
+        unawaited(keepCourseMaterial(
+          ServicesScope.of(context),
+          widget.course.id,
+          file,
+        ));
         _chapter = (rows.length, repeated);
         _rows.addAll(rows);
       });

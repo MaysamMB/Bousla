@@ -765,3 +765,34 @@ describe('ai reports', () => {
   });
 });
 
+describe('course file texts', () => {
+  const text = (extra = {}) => ({
+    name: 'chapter2.pptx', kind: 'pptx', text: 'Slide 1:\nKeys', truncated: false,
+    created_at: serverTimestamp(), ...extra,
+  });
+  const col = (db) => collection(db, 'courses', COURSE, 'material_texts');
+
+  test('only the course owner keeps, reads and deletes a file text', async () => {
+    const ref = doc(col(instructor()));
+    await assertSucceeds(setDoc(ref, text()));
+    await assertSucceeds(getDocs(col(instructor())));
+    await assertFails(getDocs(col(otherInstructor())));
+    await assertFails(getDoc(doc(student(), 'courses', COURSE, 'material_texts', ref.id)));
+    await assertFails(setDoc(doc(col(otherInstructor())), text()));
+    await assertFails(setDoc(doc(col(student())), text()));
+    await assertFails(updateDoc(ref, { text: 'changed' }));
+    await assertFails(deleteDoc(doc(otherInstructor(), 'courses', COURSE, 'material_texts', ref.id)));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  test('a file text holds only its fields, within size, at the server time', async () => {
+    const add = (t) => setDoc(doc(col(instructor())), t);
+    await assertFails(add(text({ owner_uid: 'teacher' })));
+    await assertFails(add(text({ kind: 'exe' })));
+    await assertFails(add(text({ text: 'x'.repeat(300001) })));
+    await assertFails(add(text({ created_at: new Date(Date.now() + 864e5 * 30) })));
+    const { truncated, ...noFlag } = text();
+    await assertFails(add(noFlag));
+  });
+});
+

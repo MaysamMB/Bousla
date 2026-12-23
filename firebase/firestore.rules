@@ -131,6 +131,26 @@ service cloud.firestore {
         allow read, write: if ownsCourse(courseId);
       }
 
+      // The text of a course file, kept 3 days after upload so questions
+      // can be drafted from it again (the app deletes it after that;
+      // automatic TTL deletion needs billing). Owner only; never changed.
+      match /material_texts/{textId} {
+        allow read, delete: if ownsCourse(courseId);
+        allow create: if ownsCourse(courseId)
+          && request.resource.data.keys().hasOnly(['name', 'kind', 'text',
+               'truncated', 'created_at'])
+          && request.resource.data.keys().hasAll(['name', 'kind', 'text',
+               'truncated', 'created_at'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 200
+          && request.resource.data.kind in ['pptx', 'docx', 'pdf', 'text']
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 300000
+          && request.resource.data.truncated is bool
+          && request.resource.data.created_at == request.time;
+        allow update: if false;
+      }
+
       match /materials/{materialId} {
         allow read, write: if ownsCourse(courseId);
         match /sections/{sectionId} {
