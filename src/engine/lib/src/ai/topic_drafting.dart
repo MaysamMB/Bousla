@@ -73,7 +73,18 @@ final _arabicLetter = RegExp(r'[؀-ۿ]');
 
 /// Instructions sent with the material, in English (models follow English
 /// instructions most reliably); the topic names are asked in both languages.
-String buildTopicDraftingInstructions({required int maxTopics}) => '''
+String buildTopicDraftingInstructions({
+  required int maxTopics,
+  List<LocalizedText> knownTopics = const [],
+}) {
+  final known = knownTopics.isEmpty
+      ? ''
+      : '''
+
+The course already has these topics, from its other chapters or files:
+${[for (final t in knownTopics) '- ${t.en} / ${t.ar}'].join('\n')}
+This file is another part of the same course. List only topics it adds that are not in that list (also not under another name). If it adds none, return an empty topics list.''';
+  return '''
 You help a university instructor set up a new course in a learning app. The course material (a syllabus, lecture notes or slides) is attached.
 
 List the main topics a student must understand in this course, at most $maxTopics. Rules:
@@ -83,7 +94,8 @@ List the main topics a student must understand in this course, at most $maxTopic
 4. Put the topics in teaching order. In prerequisites, give the numbers (1 = the first topic in your list) of earlier topics that must be understood before this one. Use an empty list when there is none.
 5. source_location says where the material covers the topic, for example "pages 3-7" or "section 2", so the instructor can check it quickly.
 6. course_name_ar and course_name_en: the course name as the material gives it, or an empty string if it does not say.
-Answer with JSON only, following the schema.''';
+Answer with JSON only, following the schema.$known''';
+}
 
 /// The JSON schema of the model's answer.
 Map<String, Object?> topicDraftingJsonSchema() => {

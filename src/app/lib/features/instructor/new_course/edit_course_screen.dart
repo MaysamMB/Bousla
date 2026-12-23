@@ -2,11 +2,14 @@ import 'package:bousla_engine/bousla_engine.dart' show Concept, LocalizedText;
 import 'package:flutter/material.dart';
 
 import '../../../app_services.dart';
+import '../../../data/ai/question_generator.dart';
 import '../../../data/models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/language.dart';
 import '../../../shared/widgets/language_switcher.dart';
+import '../content_review/generate_from_material.dart';
 import 'course_topics.dart';
+import 'new_course_screen.dart';
 
 /// What happened on the edit screen (popped to the session screen).
 enum CourseEditResult { saved, deleted }
@@ -15,9 +18,14 @@ enum CourseEditResult { saved, deleted }
 /// topics no question uses, or deletes a course that has no sessions.
 /// Topic IDs never change, so every question stays linked to its topic.
 class EditCourseScreen extends StatefulWidget {
-  const EditCourseScreen({super.key, required this.course});
+  const EditCourseScreen({
+    super.key,
+    required this.course,
+    this.pickMaterial = pickMaterialFile,
+  });
 
   final Course course;
+  final PickMaterial pickMaterial;
 
   @override
   State<EditCourseScreen> createState() => _EditCourseScreenState();
@@ -45,6 +53,12 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
   _Loaded? _loaded;
   Object? _loadError;
   bool _busy = false;
+  bool _proposing = false;
+  GenerationProblem? _problem;
+  final _files = <String>[];
+
+  /// After a proposal: topics added from the file, and repeats left out.
+  (int, int)? _chapter;
 
   @override
   void initState() {
@@ -190,6 +204,51 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
     }
   }
 
+  /// Topics from one more chapter (or file): AI proposes only what is not
+  /// in the course yet; each one is a new topic the instructor checks.
+  Future<void> _proposeFromChapter() async {
+    final generator = ServicesScope.of(context).topicGenerator;
+    if (generator == null) return;
+    setState(() => _problem = null);
+    try {
+      final file = await widget.pickMaterial();
+      if (file == null || !mounted) return;
+      setState(() => _proposing = true);
+      final result = await generator.proposeTopics(
+        material: file,
+        maxTopics: NewCourseScreen.maxTopics,
+        knownTopics: [
+          for (final r in _rows)
+            if (r.keep && r.complete)
+              LocalizedText(ar: r.ar.trim(), en: r.en.trim()),
+        ],
+      );
+      if (!mounted) return;
+      setState(() {
+        _proposing = false;
+        final (rows, repeated) =
+            chapterRows(result.accepted, _rows, 'f${_files.length + 1}_');
+        _files.add(file.name);
+        _chapter = (rows.length, repeated);
+        _rows.addAll(rows);
+      });
+    } on QuestionGenerationException catch (e) {
+      if (mounted) {
+        setState(() {
+          _proposing = false;
+          _problem = e.problem;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _proposing = false;
+          _problem = GenerationProblem.unknown;
+        });
+      }
+    }
+  }
+
   void _addTopic() => setState(
         () => _rows.add(TopicRow(key: 'manual_${_nextManual++}')),
       );
@@ -265,6 +324,49 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
                             ? null
                             : () => setState(() => _rows.remove(row)),
                       ),
+                    if (ServicesScope.of(context).topicGenerator != null) ...[
+                      const SizedBox(height: 12),
+                      FilledButton.tonalIcon(
+                        key: const ValueKey('edit-propose-chapter'),
+                        onPressed:
+                            _proposing || _busy ? null : _proposeFromChapter,
+                        icon: _proposing
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.auto_awesome),
+                        label: Text(l.instructorTopicsProposeMore),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l.instructorTopicsChapterNote,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      if (_problem case final problem?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            generationProblemText(l, problem),
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        ),
+                      if (_chapter case (final added, final repeated))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            [
+                              l.instructorTopicsChapterAdded(added),
+                              if (repeated > 0)
+                                l.instructorTopicsRepeated(repeated),
+                              l.instructorTopicsFilesRead(_files.join('، ')),
+                            ].join(' · '),
+                            key: const ValueKey('edit-chapter-result'),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                    ],
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: TextButton.icon(
@@ -400,7 +502,11 @@ class _EditTopicCardState extends State<_EditTopicCard> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         !row.existing
-                            ? l.instructorTopicNew
+                            ? [
+                                l.instructorTopicNew,
+                                if (row.proposedByAi) l.instructorTopicFromAi,
+                                if (row.sourceLocation case final at?) at,
+                              ].join(' · ')
                             : inUse
                                 ? l.instructorTopicInUse(widget.questions)
                                 : row.keep

@@ -123,7 +123,7 @@
     "instructorTopicsTitle": "المواضيع",
     "instructorTopicsHint": "تُرتَّب الأسئلة وملاحظات الطلاب وخريطة المعرفة حسب المواضيع. يمكن للذكاء الاصطناعي اقتراحها من ملف المادة؛ أبقِ كل موضوع أو عدّل اسمه أو ألغِ تحديده، أو أضف مواضيعك.",
     "instructorTopicsPropose": "اقترح المواضيع من ملف المادة (ذكاء اصطناعي)",
-    "instructorTopicsFileNote": "اختر الخطة الدراسية أو الملاحظات أو الشرائح (PDF أو نص). يُرسَل الملف للذكاء الاصطناعي ليقرأه ولا يُحفَظ.",
+    "instructorTopicsFileNote": "اختر الخطة الدراسية أو الملاحظات أو الشرائح (PDF أو نص). إذا كانت المادة عدة فصول: ابدأ بملف ثم أضف الباقي. يُرسَل الملف للذكاء الاصطناعي ليقرأه ولا يُحفَظ.",
     "instructorTopicsWorking": "جارٍ قراءة المادة…",
     "instructorTopicsProposed": "اقترح الذكاء الاصطناعي {count} موضوعًا. راجع كل موضوع قبل إنشاء المادة.",
     "instructorTopicsDropped": "{count} استُبعدت في الفحص التلقائي",
@@ -591,5 +591,10 @@
     "instructorCourseDeleteBody": "سيُحذف: المادة ومواضيعها، وأسئلتها ({count}) مع مفاتيح إجاباتها، ومصادرها وملفاتها. لا يمكن التراجع عن ذلك.",
     "instructorCourseDeleteBlocked": "لهذه المادة جلسات ({count}). ملاحظات الطلاب وملفاتهم المحفوظة مرتبطة بها، لذلك لا يمكن حذفها. ما زال بإمكانك تغيير اسمها.",
     "instructorCourseDeleteConfirm": "احذف",
-    "instructorCourseDeleted": "تم حذف المادة."
+    "instructorCourseDeleted": "تم حذف المادة.",
+    "instructorTopicsProposeMore": "أضف مواضيع من فصل أو ملف آخر (ذكاء اصطناعي)",
+    "instructorTopicsChapterNote": "المادة غالبًا عدة فصول. اختر ملف فصل آخر: يقترح الذكاء الاصطناعي فقط المواضيع غير الموجودة في المادة بعد. لا يُحفَظ الملف.",
+    "instructorTopicsFilesRead": "الملفات المقروءة: {files}",
+    "instructorTopicsRepeated": "موجودة في القائمة فلم تُضَف: {count}",
+    "instructorTopicsChapterAdded": "مواضيع جديدة من هذا الملف: {count}. راجع كل موضوع قبل الحفظ."
 }

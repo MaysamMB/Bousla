@@ -97,4 +97,20 @@ void main() {
     expect(s, contains('name_ar'));
     expect(topicDraftingJsonSchema()['required'], ['topics']);
   });
+
+  test('instructions for another chapter list the topics the course has', () {
+    expect(
+      buildTopicDraftingInstructions(maxTopics: 8),
+      isNot(contains('already has')),
+    );
+    final s = buildTopicDraftingInstructions(
+      maxTopics: 8,
+      knownTopics: const [
+        LocalizedText(ar: 'المفتاح الأساسي', en: 'Primary keys'),
+      ],
+    );
+    expect(s, contains('already has these topics'));
+    expect(s, contains('- Primary keys / المفتاح الأساسي'));
+    expect(s, contains('only topics it adds'));
+  });
 }

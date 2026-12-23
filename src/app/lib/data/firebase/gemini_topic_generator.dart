@@ -31,6 +31,7 @@ class GeminiTopicGenerator implements TopicGenerator {
   Future<TopicParseResult> proposeTopics({
     required MaterialFile material,
     required int maxTopics,
+    List<LocalizedText> knownTopics = const [],
   }) async {
     if (material.bytes.length > MaterialFile.maxBytes) {
       throw const QuestionGenerationException(GenerationProblem.fileTooLarge);
@@ -47,7 +48,10 @@ class GeminiTopicGenerator implements TopicGenerator {
     };
     final prompt = [
       Content.multi([
-        TextPart(buildTopicDraftingInstructions(maxTopics: maxTopics)),
+        TextPart(buildTopicDraftingInstructions(
+          maxTopics: maxTopics,
+          knownTopics: knownTopics,
+        )),
         materialPart,
       ]),
     ];

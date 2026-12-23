@@ -16,8 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeTopics implements TopicGenerator {
   _FakeTopics(this.result);
 
-  final TopicParseResult result;
+  TopicParseResult result;
   MaterialFile? lastMaterial;
+  List<LocalizedText> lastKnown = const [];
 
   @override
   String get modelName => 'model-x';
@@ -26,8 +27,10 @@ class _FakeTopics implements TopicGenerator {
   Future<TopicParseResult> proposeTopics({
     required MaterialFile material,
     required int maxTopics,
+    List<LocalizedText> knownTopics = const [],
   }) async {
     lastMaterial = material;
+    lastKnown = knownTopics;
     return result;
   }
 }
@@ -181,8 +184,36 @@ void main() {
     expect(find.text('Comes after: OSI Model'), findsOneWidget);
     expect(find.text('Proposed by AI · pages 2-5'), findsOneWidget);
 
+    // A second chapter: its file adds only what is new, and AI is told
+    // what the course already has.
+    generator.result = const TopicParseResult(
+      dropped: [],
+      accepted: [
+        GeneratedTopic(
+          id: 'routing',
+          name: LocalizedText(ar: 'التوجيه', en: 'routing'),
+        ),
+        GeneratedTopic(
+          id: 'bgp',
+          name: LocalizedText(ar: 'بروتوكول BGP', en: 'BGP'),
+          prerequisites: ['routing'],
+          sourceLocation: 'chapter 2',
+        ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('propose-topics')));
+    await tester.pumpAndSettle();
+    expect(
+      [for (final t in generator.lastKnown) t.en],
+      ['OSI Model', 'Routing', 'Internet history'],
+    );
+    expect(find.text('Comes after: Routing'), findsOneWidget);
+    expect(find.textContaining('Already on the list, left out: 1'),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('topics-files')), findsOneWidget);
+
     // The instructor drops a topic, then creates the course.
-    await tester.tap(find.byKey(const ValueKey('keep-history')));
+    await tester.tap(find.byKey(const ValueKey('keep-f1_history')));
     await tester.pump();
     await tester.tap(create);
     await tester.pumpAndSettle();
@@ -190,11 +221,12 @@ void main() {
     final courses = await content.listCourses();
     final added = courses.singleWhere((c) => c.name.en == 'Computer Networks');
     expect(services.selectedCourseId.value, added.id);
-    expect([for (final c in await content.listConcepts(added.id)) c.id],
-        ['osi_model', 'routing']);
-    final routing = (await content.listConcepts(added.id)).last;
-    expect(routing.prerequisites, ['osi_model']);
-    expect(routing.status, ReviewStatus.approved);
+    final concepts = await content.listConcepts(added.id);
+    expect([for (final c in concepts) c.id], ['osi_model', 'routing', 'bgp']);
+    expect(concepts[1].prerequisites, ['osi_model']);
+    expect(concepts[1].status, ReviewStatus.approved);
+    // A prerequisite across chapters is kept.
+    expect(concepts[2].prerequisites, ['routing']);
     expect(find.byType(NewCourseScreen), findsNothing);
   });
 

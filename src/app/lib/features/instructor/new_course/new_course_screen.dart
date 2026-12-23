@@ -39,6 +39,13 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
   /// Shown after an AI proposal: how many were proposed and dropped.
   (int, int)? _proposal;
 
+  /// The files topics were proposed from: a course is often several
+  /// chapters, each its own file. Each adds its new topics.
+  final _files = <String>[];
+
+  /// Proposals that repeated a topic already on the list.
+  var _repeated = 0;
+
   @override
   void dispose() {
     _nameAr.dispose();
@@ -60,26 +67,35 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
       final file = await widget.pickMaterial();
       if (file == null || !mounted) return;
       setState(() => _proposing = true);
+      final known = [
+        for (final r in _rows)
+          if (r.keep && r.complete)
+            LocalizedText(ar: r.ar.trim(), en: r.en.trim()),
+      ];
       final result = await generator.proposeTopics(
         material: file,
         maxTopics: NewCourseScreen.maxTopics,
+        knownTopics: known,
       );
       if (!mounted) return;
       setState(() {
         _proposing = false;
         _modelName = generator.modelName;
-        _proposal = (result.accepted.length, result.dropped.length);
-        // A new proposal replaces the earlier AI rows; the instructor's own
-        // rows stay.
-        _rows.removeWhere((r) => r.proposedByAi);
-        _rows.insertAll(0, [
-          for (final t in result.accepted) TopicRow.fromProposal(t),
-        ]);
+        // Each file adds the topics it brings; nothing is replaced, so a
+        // course can be built chapter by chapter.
+        final (rows, repeated) =
+            chapterRows(result.accepted, _rows, 'f${_files.length + 1}_');
+        _files.add(file.name);
+        _repeated = repeated;
+        _proposal = (rows.length, result.dropped.length);
+        _rows.addAll(rows);
         if (result.courseName case final name?) {
           if (_nameAr.text.trim().isEmpty) _nameAr.text = name.ar;
           if (_nameEn.text.trim().isEmpty) _nameEn.text = name.en;
         }
-        if (result.accepted.isEmpty) _problem = GenerationProblem.emptyAnswer;
+        if (result.accepted.isEmpty && known.isEmpty) {
+          _problem = GenerationProblem.emptyAnswer;
+        }
       });
     } on QuestionGenerationException catch (e) {
       if (mounted) {
@@ -174,11 +190,22 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
                   key: const ValueKey('propose-topics'),
                   onPressed: _proposing || _creating ? null : _propose,
                   icon: const Icon(Icons.auto_awesome),
-                  label: Text(l.instructorTopicsPropose),
+                  label: Text(_files.isEmpty
+                      ? l.instructorTopicsPropose
+                      : l.instructorTopicsProposeMore),
                 ),
                 const SizedBox(height: 4),
                 Text(l.instructorTopicsFileNote,
                     style: theme.textTheme.bodySmall),
+                if (_files.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      l.instructorTopicsFilesRead(_files.join('، ')),
+                      key: const ValueKey('topics-files'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
               ],
               if (_proposing)
                 Padding(
@@ -202,12 +229,13 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              if (proposal != null && proposal.$1 > 0)
+              if (proposal != null && (proposal.$1 > 0 || _repeated > 0))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     [
                       l.instructorTopicsProposed(proposal.$1),
+                      if (_repeated > 0) l.instructorTopicsRepeated(_repeated),
                       if (proposal.$2 > 0)
                         l.instructorTopicsDropped(proposal.$2),
                     ].join(' · '),

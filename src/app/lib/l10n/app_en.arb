@@ -267,7 +267,7 @@
     "instructorTopicsTitle": "Topics",
     "instructorTopicsHint": "Questions, students' feedback and the knowledge map are organised by topic. AI can propose the topics from the course material; keep, rename or untick each one, or add your own.",
     "instructorTopicsPropose": "Propose topics from the material (AI)",
-    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF or text). The file is sent to the AI to read and is not stored.",
+    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF or text). A course in several chapters: start with one file, then add the others. The file is sent to the AI to read and is not stored.",
     "instructorTopicsWorking": "Reading the material…",
     "instructorTopicsProposed": "AI proposed {count} topics. Check each one before creating the course.",
     "@instructorTopicsProposed": {"placeholders": {"count": {"type": "int"}}},
@@ -912,5 +912,13 @@
     "instructorCourseDeleteBlocked": "This course has sessions ({count}). Students' feedback and saved profiles refer to it, so it cannot be deleted. You can still rename it.",
     "@instructorCourseDeleteBlocked": {"placeholders": {"count": {"type": "int"}}},
     "instructorCourseDeleteConfirm": "Delete",
-    "instructorCourseDeleted": "Course deleted."
+    "instructorCourseDeleted": "Course deleted.",
+    "instructorTopicsProposeMore": "Add topics from another chapter or file (AI)",
+    "instructorTopicsChapterNote": "A course is often several chapters. Choose one more chapter's file: AI proposes only topics the course does not have yet. The file is not stored.",
+    "instructorTopicsFilesRead": "Files read: {files}",
+    "@instructorTopicsFilesRead": {"placeholders": {"files": {"type": "String"}}},
+    "instructorTopicsRepeated": "Already on the list, left out: {count}",
+    "@instructorTopicsRepeated": {"placeholders": {"count": {"type": "int"}}},
+    "instructorTopicsChapterAdded": "New topics from this file: {count}. Check each one before saving.",
+    "@instructorTopicsChapterAdded": {"placeholders": {"count": {"type": "int"}}}
 }
