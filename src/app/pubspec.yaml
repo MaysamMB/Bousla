@@ -23,6 +23,7 @@ dependencies:
   qr_flutter: ^4.1.0
   # Already in the app through Firebase; used directly to save the knowledge map.
   web: ^1.1.1
+  archive: ^4.8.0
 
 dev_dependencies:
   flutter_test:

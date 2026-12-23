@@ -253,7 +253,7 @@ void main() {
       final start = find.widgetWithText(FilledButton, 'Draft questions');
       expect(tester.widget<FilledButton>(start).onPressed, isNull);
 
-      await tester.tap(find.text('Choose a file (PDF or text)'));
+      await tester.tap(find.text('Choose a file (PDF, PowerPoint, Word or text)'));
       await tester.pumpAndSettle();
       expect(find.text('lecture03.pdf · 2 KB'), findsOneWidget);
       await tester.tap(find.text('10'));
@@ -375,7 +375,7 @@ void main() {
       );
       await tester.tap(find.text('Draft questions from material (AI)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a file (PDF or text)'));
+      await tester.tap(find.text('Choose a file (PDF, PowerPoint, Word or text)'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
       await tester.pumpAndSettle();
@@ -399,7 +399,7 @@ void main() {
       );
       await tester.tap(find.text('Draft questions from material (AI)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a file (PDF or text)'));
+      await tester.tap(find.text('Choose a file (PDF, PowerPoint, Word or text)'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
       await tester.pumpAndSettle();

@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:bousla_engine/bousla_engine.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app_services.dart';
+import '../../../data/ai/office_text.dart';
 import '../../../data/ai/question_generator.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -44,22 +48,45 @@ class GenerationOutcome {
 Future<MaterialFile?> pickMaterialFile() async {
   final file = await FilePicker.pickFile(
     type: FileType.custom,
-    allowedExtensions: const ['pdf', 'txt', 'md'],
+    allowedExtensions: const ['pdf', 'pptx', 'docx', 'txt', 'md'],
   );
   if (file == null) return null;
-  final mimeType = MaterialFile.mimeTypeFor(file.name);
-  if (mimeType == null) {
-    throw const QuestionGenerationException(GenerationProblem.unsupportedFile);
-  }
   final length = await file.length();
   if (length != null && length > MaterialFile.maxBytes) {
     throw const QuestionGenerationException(GenerationProblem.fileTooLarge);
   }
-  return MaterialFile(
-    name: file.name,
-    mimeType: mimeType,
-    bytes: await file.readAsBytes(),
-  );
+  return materialFrom(file.name, await file.readAsBytes());
+}
+
+/// A picked file as the AI can read it: PDF and text as they are;
+/// PowerPoint and Word as their text (see `office_text.dart`).
+MaterialFile materialFrom(String name, Uint8List bytes) {
+  final lower = name.toLowerCase();
+  final office = lower.endsWith('.pptx')
+      ? pptxText(bytes)
+      : lower.endsWith('.docx')
+          ? docxText(bytes)
+          : null;
+  if (lower.endsWith('.pptx') || lower.endsWith('.docx')) {
+    if (office == null) {
+      throw const QuestionGenerationException(
+        GenerationProblem.unsupportedFile,
+      );
+    }
+    if (office.trim().isEmpty) {
+      throw const QuestionGenerationException(GenerationProblem.emptyAnswer);
+    }
+    return MaterialFile(
+      name: name,
+      mimeType: 'text/plain',
+      bytes: Uint8List.fromList(utf8.encode(office)),
+    );
+  }
+  final mimeType = MaterialFile.mimeTypeFor(name);
+  if (mimeType == null) {
+    throw const QuestionGenerationException(GenerationProblem.unsupportedFile);
+  }
+  return MaterialFile(name: name, mimeType: mimeType, bytes: bytes);
 }
 
 /// AI level 1 (docs/architecture.md §4): the instructor picks their own
