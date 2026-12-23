@@ -927,5 +927,7 @@
     "aiReportComment": "What were you doing? (optional)",
     "aiReportSend": "Send",
     "aiReportSent": "Thank you. The team received it.",
-    "aiReportFailed": "Could not send. Check the connection and try again."
+    "aiReportFailed": "Could not send. Check the connection and try again.",
+    "reviewAiRecentFiles": "Files you used for this course (kept until the page is reloaded; not stored):",
+    "reviewAiPickOtherFile": "Choose another file"
 }

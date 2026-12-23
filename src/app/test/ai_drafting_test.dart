@@ -201,19 +201,24 @@ void main() {
   group('review screen', () {
     Future<InMemoryContentRepository> open(
       WidgetTester tester,
-      QuestionGenerator? generator,
-    ) async {
+      QuestionGenerator? generator, {
+      List<MaterialFile> recent = const [],
+    }) async {
       tester.view.physicalSize = const Size(1000, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final content = InMemoryContentRepository();
+      final services = AppServices(
+        content: content,
+        sessions: InMemorySessionRepository(),
+        questionGenerator: generator,
+      );
+      for (final f in recent) {
+        services.recentMaterials.add('database_systems', f);
+      }
       await tester.pumpWidget(
         ServicesScope(
-          services: AppServices(
-            content: content,
-            sessions: InMemorySessionRepository(),
-            questionGenerator: generator,
-          ),
+          services: services,
           child: MaterialApp(
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
@@ -414,6 +419,36 @@ void main() {
       // The instructor can tell the team.
       expect(find.byKey(const ValueKey('ai-report-question_drafting')),
           findsOneWidget);
+    });
+
+    testWidgets('files used for the course in this tab are offered again', (
+      tester,
+    ) async {
+      final slides = MaterialFile(
+        name: 'chapter2.pptx',
+        mimeType: 'text/plain',
+        bytes: Uint8List.fromList('Slide 1:\nKeys'.codeUnits),
+      );
+      final generator = _FakeGenerator(
+        result: const DraftParseResult(accepted: [], dropped: []),
+      );
+      await open(tester, generator, recent: [_pdf, slides]);
+      await tester.tap(find.text('Draft questions from material (AI)'));
+      await tester.pumpAndSettle();
+      // The newest one is chosen already: no file dialog needed.
+      expect(find.byKey(const ValueKey('recent-file-0')), findsOneWidget);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const ValueKey('recent-file-1')))
+            .selected,
+        isTrue,
+      );
+      expect(find.text('Choose another file'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('recent-file-0')));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
+      await tester.pumpAndSettle();
+      expect(generator.lastMaterial?.name, 'lecture03.pdf');
     });
   });
 }

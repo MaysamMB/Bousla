@@ -189,6 +189,7 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
     setState(() => _busy = true);
     try {
       await services.content.deleteCourse(widget.course.id);
+      services.recentMaterials.forget(widget.course.id);
       if (services.selectedCourseId.value == widget.course.id) {
         services.selectedCourseId.value = null;
       }
@@ -230,6 +231,7 @@ class _EditCourseScreenState extends State<EditCourseScreen> {
         final (rows, repeated) =
             chapterRows(result.accepted, _rows, 'f${_files.length + 1}_');
         _files.add(file.name);
+        ServicesScope.of(context).recentMaterials.add(widget.course.id, file);
         _chapter = (rows.length, repeated);
         _rows.addAll(rows);
       });

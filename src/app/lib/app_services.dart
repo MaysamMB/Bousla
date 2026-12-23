@@ -7,6 +7,7 @@ import 'data/ai/feedback_explainer.dart';
 import 'data/ai/practice_quiz_generator.dart';
 import 'data/ai/topic_generator.dart';
 import 'data/ai/question_generator.dart';
+import 'data/ai/recent_materials.dart';
 import 'data/ai/resource_suggester.dart';
 import 'data/ai/teaching_draft_generator.dart';
 import 'data/fake/in_memory_session_repository.dart';
@@ -81,6 +82,9 @@ class AppServices {
   /// lives in this browser tab only and is lost on reload. The app shows a
   /// corner banner so nobody mistakes it for the real deployment.
   final bool inMemory;
+
+  /// Course files used in this tab, to use again without choosing them.
+  final recentMaterials = RecentMaterials();
 
   /// Reports sent from the "send feedback" button when an AI feature fails.
   final AiReportRepository aiReports;
