@@ -36,6 +36,7 @@ flutter:
   # Career path datasets (each names its source; see docs).
   assets:
     - assets/careers/
+    - assets/team/
 
   # Bundled fonts (SIL Open Font License, see assets/fonts/OFL.txt), so text
   # never depends on downloading fonts at the venue. The Bousla identity
