@@ -60,6 +60,32 @@ service cloud.firestore {
     // their own entry (the app shows "waiting for approval" otherwise).
     // Nobody may list or write it from a client: entries are added in the
     // Firebase console, where these rules do not apply.
+    // Reports from the "send feedback" button under an AI failure. Anyone
+    // signed in (students anonymously) may add one; nobody reads, changes or
+    // deletes them from the app: the team reads them in the console. No
+    // account ID is stored.
+    match /ai_reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['feature', 'problem', 'role',
+             'language', 'detail', 'comment', 'created_at'])
+        && request.resource.data.keys().hasAll(['feature', 'problem', 'role',
+             'language', 'created_at'])
+        && request.resource.data.feature is string
+        && request.resource.data.feature.size() <= 40
+        && request.resource.data.problem is string
+        && request.resource.data.problem.size() <= 40
+        && request.resource.data.role in ['instructor', 'student']
+        && request.resource.data.language in ['ar', 'en']
+        && (!('detail' in request.resource.data)
+            || (request.resource.data.detail is string
+                && request.resource.data.detail.size() <= 600))
+        && (!('comment' in request.resource.data)
+            || (request.resource.data.comment is string
+                && request.resource.data.comment.size() <= 1000))
+        && request.resource.data.created_at == request.time;
+      allow read, update, delete: if false;
+    }
+
     match /instructors/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;

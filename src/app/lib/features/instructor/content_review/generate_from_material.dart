@@ -9,6 +9,7 @@ import '../../../app_services.dart';
 import '../../../data/ai/office_text.dart';
 import '../../../data/ai/question_generator.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/ai_report_button.dart';
 
 /// Picks a file; returns null when cancelled. Replaced in tests.
 typedef PickMaterial = Future<MaterialFile?> Function();
@@ -287,6 +288,12 @@ class _GenerateFromMaterialDialogState
                 Text(
                   problemText(l, problem),
                   style: TextStyle(color: theme.colorScheme.error),
+                ),
+                AiReportButton(
+                  feature: 'question_drafting',
+                  problem: problem.name,
+                  role: 'instructor',
+                  detail: _detail,
                 ),
                 // Known problems have a clear message; the server's raw
                 // text is only offered, folded, for unknown ones.

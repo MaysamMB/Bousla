@@ -15,6 +15,7 @@ import 'data/repositories/content_repository.dart';
 import 'data/repositories/follow_up_repository.dart';
 import 'data/repositories/profile_repository.dart';
 import 'data/repositories/session_repository.dart';
+import 'data/repositories/ai_report_repository.dart';
 import 'shared/theme_mode_store.dart';
 
 /// Everything screens need from outside the UI. In-memory for
@@ -33,9 +34,11 @@ class AppServices {
     this.practiceQuizGenerator,
     ProfileRepository? profiles,
     FollowUpRepository? followUps,
+    AiReportRepository? aiReports,
     Locale initialLocale = const Locale('ar'),
   })  : auth = auth ?? InMemoryAuthService(),
         profiles = profiles ?? InMemoryProfileRepository(),
+        aiReports = aiReports ?? InMemoryAiReportRepository(),
         locale = ValueNotifier(initialLocale) {
     this.followUps = followUps ??
         switch ((content, sessions)) {
@@ -78,6 +81,9 @@ class AppServices {
   /// lives in this browser tab only and is lost on reload. The app shows a
   /// corner banner so nobody mistakes it for the real deployment.
   final bool inMemory;
+
+  /// Reports sent from the "send feedback" button when an AI feature fails.
+  final AiReportRepository aiReports;
 
   /// AI level 1 (drafting questions from material). Null when not
   /// available, e.g. in the offline demo mode: the screen then hides it.

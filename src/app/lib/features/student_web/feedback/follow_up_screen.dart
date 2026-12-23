@@ -14,6 +14,8 @@ import '../../../shared/text_direction.dart';
 import '../../../shared/widgets/language_switcher.dart';
 import 'practice_attempt.dart';
 import 'review_marks_store.dart';
+import '../../../shared/widgets/ai_report_button.dart';
+import '../../../data/ai/question_generator.dart';
 
 /// "Test my understanding again": the student's own private follow-up on
 /// the concepts they ticked, then their results next to the original ones.
@@ -63,6 +65,10 @@ enum _Stage { loading, unavailable, error, answering, results }
 class _FollowUpScreenState extends State<FollowUpScreen> {
   var _stage = _Stage.loading;
   FollowUpProblem? _problem;
+
+  /// Why AI practice failed, if it did: sent with a report.
+  String? _aiProblem;
+  String? _aiDetail;
   FollowUpAttempt? _attempt;
   var _questions = const <QuestionView>[];
   var _done = <QuestionRef>{};
@@ -112,7 +118,10 @@ class _FollowUpScreenState extends State<FollowUpScreen> {
         for (final c in concepts)
           DraftingConcept(id: c.conceptId, name: c.name),
       ]);
-      if (questions.isEmpty) return null;
+      if (questions.isEmpty) {
+        _aiProblem = 'emptyAnswer';
+        return null;
+      }
       final ids = {for (final q in questions) ...q.conceptIds};
       return PracticeAttempt(
         model: ai.modelName,
@@ -122,7 +131,13 @@ class _FollowUpScreenState extends State<FollowUpScreen> {
         ],
         questions: questions,
       );
-    } catch (_) {
+    } on QuestionGenerationException catch (e) {
+      _aiProblem = e.problem.name;
+      _aiDetail = e.detail;
+      return null;
+    } catch (e) {
+      _aiProblem = 'unknown';
+      _aiDetail = '$e';
       return null;
     }
   }
@@ -293,6 +308,12 @@ class _FollowUpScreenState extends State<FollowUpScreen> {
             onPressed: _load,
             child: Text(l.studentFollowUpRetry),
           ),
+          report: AiReportButton(
+            feature: 'follow_up_quiz',
+            problem: _aiProblem ?? 'unknown',
+            role: 'student',
+            detail: _aiDetail,
+          ),
         ),
       _Stage.answering => _answering(context),
       _Stage.results => _ResultsView(
@@ -419,10 +440,13 @@ String _ltr(String text) =>
     '${String.fromCharCode(0x2066)}$text${String.fromCharCode(0x2069)}';
 
 class _Message extends StatelessWidget {
-  const _Message({super.key, required this.text, this.action});
+  const _Message({super.key, required this.text, this.action, this.report});
 
   final String text;
   final Widget? action;
+
+  /// The "send feedback" button, under the other buttons.
+  final Widget? report;
 
   @override
   Widget build(BuildContext context) {
@@ -449,6 +473,10 @@ class _Message extends StatelessWidget {
                   ),
                 ],
               ),
+              if (report case final r?) ...[
+                const SizedBox(height: 8),
+                Center(child: r),
+              ],
             ],
           ),
         ),

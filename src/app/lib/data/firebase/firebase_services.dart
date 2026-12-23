@@ -9,6 +9,7 @@ import 'firebase_auth_service.dart';
 import 'firebase_config.dart';
 import 'firestore_content_repository.dart';
 import 'firestore_follow_up_repository.dart';
+import 'firestore_ai_report_repository.dart';
 import 'firestore_profile_repository.dart';
 import 'firestore_session_repository.dart';
 import 'gemini_feedback_explainer.dart';
@@ -85,6 +86,10 @@ Future<AppServices> firebaseServices(
     resourceSuggester: GeminiResourceSuggester(),
     practiceQuizGenerator: GeminiPracticeQuizGenerator(),
     profiles: FirestoreProfileRepository(db),
+    aiReports: FirestoreAiReportRepository(
+      db,
+      ensureSignedIn: authService.ensureParticipant,
+    ),
     followUps: FirestoreFollowUpRepository(
       db,
       ensureParticipant: authService.ensureParticipant,
