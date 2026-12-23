@@ -109,9 +109,9 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
   }
 
   void _reload({bool keepSelection = false}) => setState(() {
-    if (!keepSelection) _selected.clear();
-    _data = _load();
-  });
+        if (!keepSelection) _selected.clear();
+        _data = _load();
+      });
 
   Future<void> _setHidden(
     String courseId,
@@ -195,49 +195,54 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
     );
   }
 
-  static String _isolate(String text) => '\u2068$text\u2069';
-
-  /// Groups "waiting" by the file each AI draft was suggested from, newest
-  /// file first, then the other drafts. Null when there are no AI files.
+  /// Groups "waiting" by topic (each question's first concept), so the
+  /// instructor opens the topics they want and reviews each question in
+  /// them, and sets aside whole topics they do not need (a rejection with a
+  /// reason). Topics with drafts from the latest AI request come first,
+  /// then the course's own topic order.
   _Grouping? _pendingGroups(
     BuildContext context,
     _ReviewData data,
     List<QuestionView> pending,
   ) {
+    if (pending.isEmpty) return null;
     final l = AppLocalizations.of(context);
-    final ml = MaterialLocalizations.of(context);
-    final groups = <_QuestionGroup>[];
-    for (final m in data.materials) {
-      final ids = {
-        for (final q in pending)
-          if (q.sourceMaterialId == m.id) q.id,
-      };
-      if (ids.isEmpty) continue;
-      final isNew = _latest?.savedIds.any(ids.contains) ?? false;
-      final at = m.createdAt;
-      final when = at == null
-          ? ''
-          : '${ml.formatShortDate(at)} '
-                '${TimeOfDay.fromDateTime(at).format(context)}';
-      groups.add(
-        _QuestionGroup(
-          ids: ids,
-          title: isNew
-              ? l.reviewAiNewSection(ids.length)
-              : l.reviewAiGroupTitle(ids.length),
-          // Isolated (U+2068 … U+2069): a mixed Arabic/English file name
-          // must not pull the date or model into its own direction.
-          subtitle: l.reviewAiNewSectionFrom(
-            _isolate(m.fileName),
-            _isolate(m.modelName),
-            _isolate(when),
-          ),
-          highlighted: isNew,
-        ),
-      );
+    final lang = currentLanguage(context);
+    final byTopic = <String, Set<String>>{};
+    for (final q in pending) {
+      final topic = q.conceptIds.isEmpty ? '' : q.conceptIds.first;
+      (byTopic[topic] ??= <String>{}).add(q.id);
     }
-    if (groups.isEmpty) return null;
-    return _Grouping(groups: groups, othersTitle: l.reviewAiOtherDrafts);
+    final order = [for (final c in data.concepts) c.id];
+    final names = {for (final c in data.concepts) c.id: c.name.of(lang)};
+    int rank(String topic) {
+      final i = order.indexOf(topic);
+      return i < 0 ? order.length : i;
+    }
+
+    final latest = {...?_latest?.savedIds};
+    final fresh = <_QuestionGroup>[];
+    final earlier = <_QuestionGroup>[];
+    for (final topic in byTopic.keys.toList()
+      ..sort((a, b) => rank(a).compareTo(rank(b)))) {
+      final ids = byTopic[topic]!;
+      final newCount = ids.where(latest.contains).length;
+      final group = _QuestionGroup(
+        key: 'topic-$topic',
+        ids: ids,
+        title:
+            l.reviewTopicTitle(names[topic] ?? l.reviewTopicOther, ids.length),
+        subtitle: newCount > 0 ? l.reviewTopicNew(newCount) : null,
+        highlighted: newCount > 0,
+        onSetAside: () => _reject(data.course.id, ids.toList()),
+      );
+      (newCount > 0 ? fresh : earlier).add(group);
+    }
+    return _Grouping(
+      groups: [...fresh, ...earlier],
+      othersTitle: l.reviewAiOtherDrafts,
+      hint: l.reviewTopicsHint,
+    );
   }
 
   Future<void> _openEditor(_ReviewData data, [QuestionView? question]) async {
@@ -330,14 +335,14 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
               child: snapshot.hasError
                   ? Text(l.errorGeneric)
                   : done
-                  ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        l.instructorNoCourse,
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  : const CircularProgressIndicator(),
+                      ? Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            l.instructorNoCourse,
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : const CircularProgressIndicator(),
             ),
           );
         }
@@ -464,9 +469,12 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
                             child: Text(l.reviewEdit),
                           ),
                           FilledButton(
-                            onPressed: () => _setStatus(courseId, [
-                              q.id,
-                            ], ReviewStatus.approved),
+                            onPressed: () => _setStatus(
+                                courseId,
+                                [
+                                  q.id,
+                                ],
+                                ReviewStatus.approved),
                             child: Text(l.reviewApprove),
                           ),
                         ],
@@ -477,9 +485,12 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
                         questions: approved,
                         actions: (q) => [
                           TextButton(
-                            onPressed: () => _setStatus(courseId, [
-                              q.id,
-                            ], ReviewStatus.pendingReview),
+                            onPressed: () => _setStatus(
+                                courseId,
+                                [
+                                  q.id,
+                                ],
+                                ReviewStatus.pendingReview),
                             child: Text(l.reviewRestore),
                           ),
                           OutlinedButton(
@@ -498,9 +509,12 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
                             child: Text(l.reviewEdit),
                           ),
                           TextButton(
-                            onPressed: () => _setStatus(courseId, [
-                              q.id,
-                            ], ReviewStatus.pendingReview),
+                            onPressed: () => _setStatus(
+                                courseId,
+                                [
+                                  q.id,
+                                ],
+                                ReviewStatus.pendingReview),
                             child: Text(l.reviewRestore),
                           ),
                         ],
@@ -602,69 +616,102 @@ class _StatsBanner extends StatelessWidget {
 /// Questions shown together under one heading.
 class _QuestionGroup {
   const _QuestionGroup({
+    required this.key,
     required this.ids,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.highlighted = false,
+    this.onSetAside,
   });
 
+  /// Stable across rebuilds, so an opened topic stays open.
+  final String key;
   final Set<String> ids;
   final String title;
-  final String subtitle;
+  final String? subtitle;
+
+  /// Rejects every question of the group (asks for the reason first).
+  final VoidCallback? onSetAside;
 
   /// The group just suggested on this screen.
   final bool highlighted;
 }
 
 class _Grouping {
-  const _Grouping({required this.groups, required this.othersTitle});
+  const _Grouping({
+    required this.groups,
+    required this.othersTitle,
+    this.hint,
+  });
 
   final List<_QuestionGroup> groups;
+
+  /// One line above the groups, saying how to use them.
+  final String? hint;
 
   /// Heading for the questions in no group.
   final String othersTitle;
 }
 
 class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({
-    required this.title,
-    this.subtitle,
-    this.highlighted = false,
-  });
+  const _SectionHeading({required this.title});
 
   final String title;
-  final String? subtitle;
-  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+      );
+}
+
+/// One topic in "waiting": folded to its name and count; opened, its
+/// questions to review one by one. Setting the topic aside rejects them all,
+/// with a reason, without approving anything.
+class _TopicSection extends StatelessWidget {
+  const _TopicSection({
+    super.key,
+    required this.group,
+    required this.children,
+    this.initiallyExpanded = false,
+  });
+
+  final _QuestionGroup group;
+  final List<Widget> children;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final subtitle = this.subtitle;
-    return Container(
-      margin: const EdgeInsets.only(top: 12, bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: highlighted
-          ? BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            )
-          : null,
-      child: Row(
+    final l = AppLocalizations.of(context);
+    final subtitle = group.subtitle;
+    final setAside = group.onSetAside;
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      clipBehavior: Clip.antiAlias,
+      color: group.highlighted ? theme.colorScheme.primaryContainer : null,
+      child: ExpansionTile(
+        initiallyExpanded: initiallyExpanded,
+        maintainState: true,
+        leading: Icon(
+          group.highlighted ? Icons.auto_awesome : Icons.topic_outlined,
+          color: theme.colorScheme.primary,
+        ),
+        title: Text(group.title, style: theme.textTheme.titleSmall),
+        subtitle: subtitle == null ? null : Text(subtitle),
+        childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         children: [
-          if (highlighted) ...[
-            Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: theme.textTheme.titleSmall),
-                if (subtitle != null)
-                  Text(subtitle, style: theme.textTheme.bodySmall),
-              ],
+          ...children,
+          if (setAside != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: ValueKey('${group.key}-set-aside'),
+                onPressed: setAside,
+                icon: const Icon(Icons.block),
+                label: Text(l.reviewTopicSetAside),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -713,9 +760,8 @@ class _QuestionList extends StatelessWidget {
           concepts: data.concepts,
           correctOptionId: data.keyFor(q),
           selected: isSelected?.call(q),
-          onSelected: onSelected == null
-              ? null
-              : (value) => onSelected(q, value),
+          onSelected:
+              onSelected == null ? null : (value) => onSelected(q, value),
           onHideChanged: (language, hidden) =>
               onHideChanged(q, language, hidden),
           actions: actions(q),
@@ -725,15 +771,23 @@ class _QuestionList extends StatelessWidget {
       children: [
         if (header != null) header,
         if (grouping != null) ...[
-          for (final g in grouping.groups) ...[
-            _SectionHeading(
-              title: g.title,
-              subtitle: g.subtitle,
-              highlighted: g.highlighted,
+          if (grouping.hint case final hint?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Text(hint, style: Theme.of(context).textTheme.bodySmall),
             ),
-            for (final q in questions)
-              if (g.ids.contains(q.id)) card(q),
-          ],
+          for (final g in grouping.groups)
+            _TopicSection(
+              key: ValueKey(g.key),
+              group: g,
+              // Topics with new drafts open; the others stay folded until
+              // the instructor opens the ones they want.
+              initiallyExpanded: g.highlighted || grouping.groups.length == 1,
+              children: [
+                for (final q in questions)
+                  if (g.ids.contains(q.id)) card(q),
+              ],
+            ),
           if (rest.isNotEmpty) _SectionHeading(title: grouping.othersTitle),
         ],
         for (final q in rest) card(q),
@@ -796,7 +850,8 @@ class _QuestionCard extends StatelessWidget {
                   child: Text(
                     question.prompt.of(language),
                     style: theme.textTheme.titleMedium,
-                    textDirection: textDirectionOf(question.prompt.of(language)),
+                    textDirection:
+                        textDirectionOf(question.prompt.of(language)),
                     textAlign: screenAlign(context),
                   ),
                 ),
@@ -929,7 +984,8 @@ class _Tag extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
+          style:
+              Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
         ),
       );
 }
@@ -1017,8 +1073,7 @@ class _RejectDialogState extends State<_RejectDialog> {
           ),
         const Divider(),
         SimpleDialogOption(
-          onPressed: () =>
-              Navigator.of(context).pop(const _RejectChoice(null)),
+          onPressed: () => Navigator.of(context).pop(const _RejectChoice(null)),
           child: Text(l.reviewRejectWithoutReason),
         ),
         SimpleDialogOption(

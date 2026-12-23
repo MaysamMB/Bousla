@@ -264,23 +264,20 @@ void main() {
       expect(generator.lastMaterial?.name, 'lecture03.pdf');
       expect(generator.lastCount, 10);
       expect(
-        find.text('You asked for 10 · Gemini wrote 2 · 1 saved for your review\n'
+        find.text(
+            'You asked for 10 · Gemini wrote 2 · 1 saved for your review\n'
             'Dropped by the automatic checks: not about the course concepts 1'),
         findsOneWidget,
       );
       expect(find.text('Can a primary key be NULL?'), findsOneWidget);
-      // The new suggestions come first, under their own heading.
-      expect(find.text('New AI suggestions (1)'), findsOneWidget);
-      expect(find.textContaining('lecture03.pdf'),
-          findsOneWidget);
-      expect(find.text('Other drafts waiting for review'), findsOneWidget);
-      final newHeading = tester.getTopLeft(find.text('New AI suggestions (1)'));
+      // Grouped by topic: the topic with the new draft comes first, open,
+      // marked as new; the draft is under it.
+      expect(find.textContaining('Grouped by topic'), findsOneWidget);
+      final newTopic =
+          tester.getTopLeft(find.text('1 new from your last request'));
       final newDraft =
           tester.getTopLeft(find.text('Can a primary key be NULL?'));
-      final earlier =
-          tester.getTopLeft(find.text('Other drafts waiting for review'));
-      expect(newHeading.dy, lessThan(newDraft.dy));
-      expect(newDraft.dy, lessThan(earlier.dy));
+      expect(newTopic.dy, lessThan(newDraft.dy));
       expect(find.text('From the material: page 4'), findsWidgets);
       // Still a draft: students cannot get it.
       final forStudents = await content.listQuestions(_course);
@@ -333,20 +330,37 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Not "new" (made before this screen opened), but still grouped,
-      // newest file first, then the other drafts.
-      expect(find.text('New AI suggestions (1)'), findsNothing);
-      expect(find.text('AI suggestions (1)'), findsNWidgets(2));
-      final week2 =
-          tester.getTopLeft(find.textContaining('week2.pdf'));
-      final week1 =
-          tester.getTopLeft(find.textContaining('week1.pdf'));
-      final others =
-          tester.getTopLeft(find.text('Other drafts waiting for review'));
-      final q2 = tester.getTopLeft(find.text('Can a foreign key be NULL?'));
-      expect(week2.dy, lessThan(q2.dy));
-      expect(q2.dy, lessThan(week1.dy));
-      expect(week1.dy, lessThan(others.dy));
+      // Grouped by topic, in the course's order, folded: the instructor
+      // opens the topics they want.
+      expect(find.text('1 new from your last request'), findsNothing);
+      expect(find.byKey(const ValueKey('topic-primary_key')), findsOneWidget);
+      expect(find.byKey(const ValueKey('topic-foreign_key')), findsOneWidget);
+      expect(find.text('Can a foreign key be NULL?'), findsNothing);
+      final pk =
+          tester.getTopLeft(find.byKey(const ValueKey('topic-primary_key')));
+      final fk =
+          tester.getTopLeft(find.byKey(const ValueKey('topic-foreign_key')));
+      expect(pk.dy, lessThan(fk.dy));
+
+      await tester.tap(find.byKey(const ValueKey('topic-foreign_key')));
+      await tester.pumpAndSettle();
+      expect(find.text('Can a foreign key be NULL?'), findsOneWidget);
+
+      // Setting a topic aside rejects its questions, with a reason; nothing
+      // is approved.
+      await tester
+          .tap(find.byKey(const ValueKey('topic-foreign_key-set-aside')));
+      await tester.pumpAndSettle();
+      // The reason dialog: the first reason picks and closes.
+      await tester.tap(find.byType(SimpleDialogOption).first);
+      await tester.pumpAndSettle();
+      final all = await content.listQuestions(_course, approvedOnly: false);
+      final fkDraft =
+          all.singleWhere((q) => q.prompt.en == 'Can a foreign key be NULL?');
+      expect(fkDraft.status, ReviewStatus.rejected);
+      final pkDraft =
+          all.singleWhere((q) => q.prompt.en == 'Is a primary key unique?');
+      expect(pkDraft.status, ReviewStatus.pendingReview);
     });
 
     testWidgets('an unknown problem keeps its raw text folded', (tester) async {
@@ -365,7 +379,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
       await tester.pumpAndSettle();
-      expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+      expect(
+          find.text('Something went wrong. Please try again.'), findsOneWidget);
       expect(find.textContaining('teapot'), findsNothing);
       await tester.tap(find.text('Technical details'));
       await tester.pumpAndSettle();
