@@ -13,7 +13,15 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.appTitle),
-        actions: const [LanguageSwitcher()],
+        actions: [
+          IconButton(
+            key: const ValueKey('open-about'),
+            tooltip: l.aboutOpen,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => Navigator.of(context).pushNamed('/about'),
+          ),
+          const LanguageSwitcher(),
+        ],
       ),
       body: WatermarkedBody(
         child: Center(

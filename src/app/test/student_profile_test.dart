@@ -4,8 +4,10 @@ import 'package:bousla_app/data/fake/in_memory_content_repository.dart';
 import 'package:bousla_app/data/fake/in_memory_session_repository.dart';
 import 'package:bousla_app/data/models.dart';
 import 'package:bousla_app/data/repositories/auth_service.dart';
+import 'package:bousla_app/data/firebase/firestore_profile_repository.dart';
 import 'package:bousla_app/data/repositories/profile_repository.dart';
 import 'package:bousla_app/features/student_web/feedback/feedback_screen.dart';
+import 'package:bousla_app/features/student_web/knowledge_map/knowledge_map_screen.dart';
 import 'package:bousla_app/l10n/app_localizations.dart';
 import 'package:bousla_engine/bousla_engine.dart';
 import 'package:flutter/material.dart';
@@ -119,7 +121,88 @@ Future<void> _show(WidgetTester tester, AppServices services, Session s) async {
   await tester.pumpAndSettle();
 }
 
+const _withSteps = StudentFeedback(
+  language: Language.en,
+  concepts: [
+    FeedbackConcept(
+      conceptId: 'primary_key',
+      name: LocalizedText(ar: 'المفتاح الأساسي', en: 'Primary Key'),
+      state: MasteryState.possibleDifficulty,
+      attempts: 2,
+      correct: 0,
+    ),
+  ],
+  recommendations: [
+    FeedbackRecommendation(
+      conceptId: 'primary_key',
+      reason: RecommendationReason.reviewConcept,
+      resources: [
+        FeedbackResource(
+          id: 'keys_video',
+          title: LocalizedText(ar: 'فيديو المفاتيح', en: 'Keys video'),
+          type: ResourceType.video,
+          url: 'https://example.com/keys',
+        ),
+      ],
+    ),
+  ],
+  reassessment: [
+    ReassessmentQuestion(
+        questionId: 'q9', version: 1, conceptId: 'primary_key'),
+  ],
+);
+
 void main() {
+  test('a saved session keeps a copy of the feedback, without follow-ups', () {
+    final saved = savedSessionFrom(
+      const Session(
+        id: 'ABC123',
+        code: 'ABC123',
+        courseId: 'database_systems',
+        ownerId: 'teacher',
+        questions: [],
+        status: SessionStatus.closed,
+        feedbackReleased: true,
+      ),
+      _withSteps,
+    );
+    final json = savedSessionToJson(saved)..remove('added_at');
+    final stored = json['feedback'] as Map<String, dynamic>;
+    expect(stored.keys, isNot(contains('reassessment_questions')));
+    expect(stored.keys, isNot(contains('reassessment_question_keys')));
+    expect(stored.keys, isNot(contains('review_concept_ids')));
+    final back = savedSessionFromJson('ABC123', json).feedback!;
+    expect(back.reassessment, isEmpty);
+    expect(back.concepts.single.conceptId, 'primary_key');
+    expect(back.recommendations.single.resources.single.title.en, 'Keys video');
+  });
+
+  testWidgets('a past session in my profile opens its map and its resources',
+      (tester) async {
+    final (services, session) = await _setUp();
+    await services.auth.linkStudentAccount();
+    await services.profiles.create(_me);
+    await services.profiles.saveSession(_me, session, _withSteps);
+    // The live feedback is gone (e.g. another browser): the copy is used.
+    await services.sessions.saveFeedback(session.id, {});
+    await _show(tester, services, session);
+    await tester.tap(find.text('Open my profile'));
+    await _settle(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('saved-feedback-${session.id}')));
+    await _settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Keys video'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey('saved-map-${session.id}')));
+    await _settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(KnowledgeMapScreen), findsOneWidget);
+  });
+
   testWidgets('declining stores nothing; agreeing saves the session',
       (tester) async {
     final (services, session) = await _setUp();

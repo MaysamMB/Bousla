@@ -9,16 +9,30 @@ import 'sample_content.dart';
 /// Development implementation backed by [sample_content.dart]. No network.
 class InMemoryContentRepository implements ContentRepository {
   InMemoryContentRepository()
-    : _course = Course(
-        id: sampleCourse['id'] as String,
-        name: LocalizedText.fromJson(
-          sampleCourse['name'] as Map<String, dynamic>,
+      : _course = Course(
+          id: sampleCourse['id'] as String,
+          name: LocalizedText.fromJson(
+            sampleCourse['name'] as Map<String, dynamic>,
+          ),
         ),
-      ),
-      _concepts = [for (final j in sampleConcepts) Concept.fromJson(j)],
-      _questions = [for (final j in sampleQuestions) QuestionView.fromJson(j)],
-      _resources = [for (final j in sampleResources) Resource.fromJson(j)],
-      _keys = AnswerKey.listFromJson(sampleAnswerKeys);
+        _concepts = [for (final j in sampleConcepts) Concept.fromJson(j)],
+        _questions = [
+          for (final j in sampleQuestions) QuestionView.fromJson(j)
+        ],
+        _resources = [for (final j in sampleResources) Resource.fromJson(j)],
+        _keys = AnswerKey.listFromJson(sampleAnswerKeys);
+
+  /// A course added with [createCourse]: its topics, nothing else yet.
+  InMemoryContentRepository._added(this._course, this._concepts)
+      : _questions = [],
+        _resources = [],
+        _keys = [];
+
+  /// Courses added with [createCourse], each with its own content.
+  final _added = <String, InMemoryContentRepository>{};
+  var _nextCourse = 1;
+
+  InMemoryContentRepository? _other(String courseId) => _added[courseId];
 
   final Course _course;
   final List<Concept> _concepts;
@@ -52,25 +66,52 @@ class InMemoryContentRepository implements ContentRepository {
   }
 
   @override
-  Future<List<Course>> listCourses() async => [_course];
+  Future<List<Course>> listCourses() async => [
+        _course,
+        for (final r in _added.values) r._course,
+      ];
+
+  @override
+  Future<Course> createCourse({
+    required LocalizedText name,
+    required List<NewCourseTopic> topics,
+    String? modelName,
+  }) async {
+    final course = Course(
+      id: newCourseId(name.en, '${_nextCourse++}'),
+      name: name,
+    );
+    _added[course.id] = InMemoryContentRepository._added(course, [
+      for (final t in topics)
+        Concept(id: t.id, name: t.name, prerequisites: t.prerequisites),
+    ]);
+    return course;
+  }
 
   @override
   Future<List<Concept>> listConcepts(String courseId) async =>
+      await _other(courseId)?.listConcepts(courseId) ??
       _forCourse(courseId, _concepts);
 
   @override
   Future<List<QuestionView>> listQuestions(
     String courseId, {
     bool approvedOnly = true,
-  }) async => _forCourse(courseId, _latest)
-      .where((q) => !approvedOnly || q.status == ReviewStatus.approved)
-      .toList();
+  }) async =>
+      await _other(courseId)
+          ?.listQuestions(courseId, approvedOnly: approvedOnly) ??
+      _forCourse(courseId, _latest)
+          .where((q) => !approvedOnly || q.status == ReviewStatus.approved)
+          .toList();
 
   @override
   Future<List<QuestionView>> questionsForSession(
     String courseId,
     List<QuestionRef> refs,
   ) async {
+    if (_other(courseId) case final o?) {
+      return o.questionsForSession(courseId, refs);
+    }
     final all = _forCourse(courseId, _questions);
     return [
       for (final ref in refs)
@@ -89,6 +130,9 @@ class InMemoryContentRepository implements ContentRepository {
     QuestionDraft draft, {
     ReviewStatus? status,
   }) async {
+    if (_other(courseId) case final o?) {
+      return o.saveQuestion(courseId, draft, status: status);
+    }
     _checkCourse(courseId);
     final approvedConcepts = {
       for (final c in _concepts)
@@ -131,14 +175,12 @@ class InMemoryContentRepository implements ContentRepository {
       draft: draft,
       status: newStatus,
       source: existing.source,
-      edited:
-          existing.edited ||
+      edited: existing.edited ||
           (changed && existing.source == ContentSource.aiDraft),
       sourceLocation: existing.sourceLocation,
       sourceMaterialId: existing.sourceMaterialId,
-      rejectionReason: newStatus == ReviewStatus.rejected
-          ? existing.rejectionReason
-          : null,
+      rejectionReason:
+          newStatus == ReviewStatus.rejected ? existing.rejectionReason : null,
       hiddenOptionLanguages: draft.hiddenOptionLanguages,
     );
     final index = _questions.indexWhere(
@@ -162,6 +204,10 @@ class InMemoryContentRepository implements ContentRepository {
     Language language, {
     required bool hidden,
   }) async {
+    if (_other(courseId) case final o?) {
+      return o.setOptionLanguageHidden(courseId, questionIds, language,
+          hidden: hidden);
+    }
     if (courseId != _course.id) return;
     final ids = questionIds.toSet();
     for (var i = 0; i < _questions.length; i++) {
@@ -190,6 +236,10 @@ class InMemoryContentRepository implements ContentRepository {
     RejectionReason? reason,
     String? note,
   }) async {
+    if (_other(courseId) case final o?) {
+      return o.setQuestionsStatus(courseId, questionIds, status,
+          reason: reason, note: note);
+    }
     if (courseId != _course.id) return;
     final ids = questionIds.toSet();
     for (var i = 0; i < _questions.length; i++) {
@@ -206,7 +256,8 @@ class InMemoryContentRepository implements ContentRepository {
 
   @override
   Future<List<MaterialRecord>> listMaterials(String courseId) async =>
-      courseId == _course.id ? materials.reversed.toList() : const [];
+      await _other(courseId)?.listMaterials(courseId) ??
+      (courseId == _course.id ? materials.reversed.toList() : const []);
 
   @override
   Future<List<QuestionView>> saveAiDrafts(
@@ -218,6 +269,15 @@ class InMemoryContentRepository implements ContentRepository {
     int requested = 0,
     Map<String, int> droppedReasons = const {},
   }) async {
+    if (_other(courseId) case final o?) {
+      return o.saveAiDrafts(courseId,
+          materialName: materialName,
+          modelName: modelName,
+          drafts: drafts,
+          droppedByChecks: droppedByChecks,
+          requested: requested,
+          droppedReasons: droppedReasons);
+    }
     _checkCourse(courseId);
     final approvedConcepts = {
       for (final c in _concepts)
@@ -270,13 +330,19 @@ class InMemoryContentRepository implements ContentRepository {
   Future<List<Resource>> listResources(
     String courseId, {
     bool approvedOnly = true,
-  }) async => _forCourse(
-    courseId,
-    _resources,
-  ).where((r) => !approvedOnly || r.status == ReviewStatus.approved).toList();
+  }) async =>
+      await _other(courseId)
+          ?.listResources(courseId, approvedOnly: approvedOnly) ??
+      _forCourse(
+        courseId,
+        _resources,
+      )
+          .where((r) => !approvedOnly || r.status == ReviewStatus.approved)
+          .toList();
 
   @override
   Future<Resource> saveResource(String courseId, ResourceDraft draft) async {
+    if (_other(courseId) case final o?) return o.saveResource(courseId, draft);
     _checkCourse(courseId);
     final approved = {
       for (final c in _concepts)
@@ -288,9 +354,8 @@ class InMemoryContentRepository implements ContentRepository {
       existing: _forCourse(courseId, _resources),
     );
     if (issues.isNotEmpty) throw InvalidResourceException(issues);
-    final index = draft.id == null
-        ? -1
-        : _resources.indexWhere((r) => r.id == draft.id);
+    final index =
+        draft.id == null ? -1 : _resources.indexWhere((r) => r.id == draft.id);
     if (draft.id != null && index < 0) throw ArgumentError(draft.id);
     final saved = resourceFromDraft(
       draft,
@@ -311,6 +376,10 @@ class InMemoryContentRepository implements ContentRepository {
     required String modelName,
     required List<ResourceSuggestion> suggestions,
   }) async {
+    if (_other(courseId) case final o?) {
+      return o.saveAiResourceSuggestions(courseId,
+          modelName: modelName, suggestions: suggestions);
+    }
     _checkCourse(courseId);
     final saved = [
       for (final s in suggestions)
@@ -326,6 +395,9 @@ class InMemoryContentRepository implements ContentRepository {
     Iterable<String> ids,
     ReviewStatus status,
   ) async {
+    if (_other(courseId) case final o?) {
+      return o.setResourcesStatus(courseId, ids, status);
+    }
     _checkCourse(courseId);
     final set = ids.toSet();
     for (var i = 0; i < _resources.length; i++) {
@@ -337,6 +409,7 @@ class InMemoryContentRepository implements ContentRepository {
 
   @override
   Future<List<AnswerKey>> answerKeys(String courseId) async =>
+      await _other(courseId)?.answerKeys(courseId) ??
       _forCourse(courseId, _keys);
 
   String? _keyFor(String id, int version) => _keys
@@ -367,30 +440,31 @@ class InMemoryContentRepository implements ContentRepository {
     required RejectionReason? rejectionReason,
     required Set<Language> hiddenOptionLanguages,
     String? sourceMaterialId,
-  }) => QuestionView(
-    question: Question(
-      id: id,
-      version: version,
-      conceptIds: List.unmodifiable(draft.conceptIds),
-      optionIds: [for (final o in draft.options) o.id],
-      status: status,
-    ),
-    prompt: LocalizedText(
-      ar: draft.prompt.ar.trim(),
-      en: draft.prompt.en.trim(),
-    ),
-    options: [
-      for (final o in draft.options)
-        OptionView(
-          id: o.id,
-          text: LocalizedText(ar: o.text.ar.trim(), en: o.text.en.trim()),
+  }) =>
+      QuestionView(
+        question: Question(
+          id: id,
+          version: version,
+          conceptIds: List.unmodifiable(draft.conceptIds),
+          optionIds: [for (final o in draft.options) o.id],
+          status: status,
         ),
-    ],
-    source: source,
-    edited: edited,
-    rejectionReason: rejectionReason,
-    sourceLocation: sourceLocation,
-    sourceMaterialId: sourceMaterialId,
-    hiddenOptionLanguages: Set.unmodifiable(hiddenOptionLanguages),
-  );
+        prompt: LocalizedText(
+          ar: draft.prompt.ar.trim(),
+          en: draft.prompt.en.trim(),
+        ),
+        options: [
+          for (final o in draft.options)
+            OptionView(
+              id: o.id,
+              text: LocalizedText(ar: o.text.ar.trim(), en: o.text.en.trim()),
+            ),
+        ],
+        source: source,
+        edited: edited,
+        rejectionReason: rejectionReason,
+        sourceLocation: sourceLocation,
+        sourceMaterialId: sourceMaterialId,
+        hiddenOptionLanguages: Set.unmodifiable(hiddenOptionLanguages),
+      );
 }

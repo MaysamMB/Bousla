@@ -474,6 +474,14 @@ describe('personal profiles', () => {
     await assertSucceeds(deleteDoc(doc(linked(), 'profiles', 'student1', 'sessions', CODE)));
   });
 
+  test('a saved session keeps a copy of the feedback (a map only)', async () => {
+    await setDoc(doc(linked(), 'profiles', 'student1'), consent());
+    await release();
+    const ref = doc(linked(), 'profiles', 'student1', 'sessions', CODE);
+    await assertFails(setDoc(ref, { ...saved(), feedback: 'not a map' }));
+    await assertSucceeds(setDoc(ref, { ...saved(), feedback: { language: 'ar', concepts: [], recommendations: [] } }));
+  });
+
   test('no session without feedback for this student, a profile, or the right course', async () => {
     await release();
     // No profile (no consent) yet.

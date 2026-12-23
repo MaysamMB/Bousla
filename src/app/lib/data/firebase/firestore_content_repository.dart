@@ -45,6 +45,36 @@ class FirestoreContentRepository implements ContentRepository {
   }
 
   @override
+  Future<Course> createCourse({
+    required LocalizedText name,
+    required List<NewCourseTopic> topics,
+    String? modelName,
+  }) async {
+    final uid = currentUserId();
+    if (uid == null) throw StateError('Not signed in');
+    // Random part from Firestore's own ID generator.
+    final suffix = _db.collection('courses').doc().id.substring(0, 6).toLowerCase();
+    final ref = _db.collection('courses').doc(newCourseId(name.en, suffix));
+    // The course first: the rules check its owner before topics are added.
+    await ref.set({
+      'owner_id': uid,
+      'name': {'ar': name.ar, 'en': name.en},
+      'languages': ['ar', 'en'],
+      'created_at': FieldValue.serverTimestamp(),
+    });
+    final batch = _db.batch();
+    for (final t in topics) {
+      batch.set(ref.collection('concepts').doc(t.id), conceptToJson(
+        t,
+        reviewedBy: uid,
+        modelName: modelName,
+      ));
+    }
+    await batch.commit();
+    return Course(id: ref.id, name: name, ownerId: uid);
+  }
+
+  @override
   Future<List<Concept>> listConcepts(String courseId) async {
     final snap = await _items(courseId, 'concepts').get();
     return [for (final d in snap.docs) Concept.fromJson(withId(d))];

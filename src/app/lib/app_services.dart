@@ -5,6 +5,7 @@ import 'data/fake/in_memory_content_repository.dart';
 import 'data/fake/in_memory_follow_up_repository.dart';
 import 'data/ai/feedback_explainer.dart';
 import 'data/ai/practice_quiz_generator.dart';
+import 'data/ai/topic_generator.dart';
 import 'data/ai/question_generator.dart';
 import 'data/ai/resource_suggester.dart';
 import 'data/ai/teaching_draft_generator.dart';
@@ -25,6 +26,7 @@ class AppServices {
     AuthService? auth,
     this.inMemory = false,
     this.questionGenerator,
+    this.topicGenerator,
     this.feedbackExplainer,
     this.teachingDraftGenerator,
     this.resourceSuggester,
@@ -80,6 +82,9 @@ class AppServices {
   /// AI level 1 (drafting questions from material). Null when not
   /// available, e.g. in the offline demo mode: the screen then hides it.
   final QuestionGenerator? questionGenerator;
+
+  /// Proposes a new course's topics from its material. Null without AI.
+  final TopicGenerator? topicGenerator;
 
   /// AI level 2 (explanations in published feedback). Null when not
   /// available: feedback is then published with template explanations.

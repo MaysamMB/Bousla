@@ -16,6 +16,7 @@ import 'gemini_practice_quiz_generator.dart';
 import 'gemini_question_generator.dart';
 import 'gemini_resource_suggester.dart';
 import 'gemini_teaching_draft_generator.dart';
+import 'gemini_topic_generator.dart';
 
 /// Connects to Firebase and returns services backed by Firestore.
 /// The longest the whole Firebase startup may take before the app shows a
@@ -78,6 +79,7 @@ Future<AppServices> firebaseServices(
       ensureParticipant: authService.ensureParticipant,
     ),
     questionGenerator: GeminiQuestionGenerator(),
+    topicGenerator: GeminiTopicGenerator(),
     feedbackExplainer: GeminiFeedbackExplainer(),
     teachingDraftGenerator: GeminiTeachingDraftGenerator(),
     resourceSuggester: GeminiResourceSuggester(),

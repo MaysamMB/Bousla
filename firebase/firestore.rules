@@ -380,9 +380,14 @@ service cloud.firestore {
           && (exists(/databases/$(database)/documents/sessions/$(code)/feedback/$(uid))
               || handoverAllows(code, request.resource.data.get('handover_id', '')))
           && request.resource.data.keys()
-               .hasOnly(['course_id', 'title', 'concepts', 'added_at', 'handover_id'])
+               .hasOnly(['course_id', 'title', 'concepts', 'added_at',
+                         'handover_id', 'feedback'])
           && request.resource.data.course_id == sessionDoc(code).data.course_id
           && request.resource.data.concepts is list
+          // A copy of the student's own feedback (map, next steps,
+          // resources), shown in the profile later.
+          && (!('feedback' in request.resource.data)
+              || request.resource.data.feedback is map)
           && request.resource.data.added_at == request.time;
         allow update: if false;
       }
