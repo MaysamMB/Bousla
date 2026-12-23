@@ -26,6 +26,9 @@ void main() {
     ]) {
       expect(find.text(name), findsOneWidget);
     }
+    expect(find.text('Computer Science'), findsOneWidget);
+    expect(find.text('Computer Science / Minor in Data Science & AI'),
+        findsNWidgets(3));
     // The other language's name is shown under each one.
     expect(find.text('ميسم برادعيه'), findsOneWidget);
   });

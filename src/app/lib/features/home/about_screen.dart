@@ -9,9 +9,16 @@ import '../../shared/widgets/language_switcher.dart';
 
 /// One person on the team, with their public LinkedIn page.
 class TeamMember {
-  const TeamMember({required this.name, required this.linkedIn});
+  const TeamMember({
+    required this.name,
+    required this.major,
+    required this.linkedIn,
+  });
 
   final LocalizedText name;
+
+  /// Their study programme at Hebron University (College of IT).
+  final LocalizedText major;
   final String linkedIn;
 
   /// The first letter of each part of the name, for the round badge.
@@ -24,23 +31,39 @@ class TeamMember {
       .join();
 }
 
+const _computerScience = LocalizedText(
+  ar: 'علم الحاسوب',
+  en: 'Computer Science',
+);
+
+// Hebron University's name for it: "Major Computer Science / Minor Data
+// Science & Artificial Intelligence".
+const _dataScienceAi = LocalizedText(
+  ar: 'علم الحاسوب / فرعي علم البيانات والذكاء الاصطناعي',
+  en: 'Computer Science / Minor in Data Science & AI',
+);
+
 /// The team that built Bousla (Educathon 2026, Hebron University).
 const bouslaTeam = [
   TeamMember(
     name: LocalizedText(ar: 'ميسم برادعيه', en: 'Maysam Baradiya'),
+    major: _computerScience,
     linkedIn: 'https://www.linkedin.com/in/maysam-baradiya-589757347/',
   ),
   TeamMember(
     name: LocalizedText(ar: 'ياسمين النتشة', en: 'Yasmeen Alnatsheh'),
+    major: _dataScienceAi,
     linkedIn: 'https://www.linkedin.com/in/yasmeen-alnatsheh-4484a73a3/',
   ),
   TeamMember(
     name: LocalizedText(ar: 'لينا دغاغمة', en: 'Leena Aldaghaghma'),
+    major: _dataScienceAi,
     linkedIn:
         'https://www.linkedin.com/in/leena-hammouda-awad-aldaghaghma-193667399/',
   ),
   TeamMember(
     name: LocalizedText(ar: 'سهى التميمي', en: 'Suha Altamimi'),
+    major: _dataScienceAi,
     linkedIn: 'https://www.linkedin.com/in/suha-altamimi-800a93405/',
   ),
 ];
@@ -379,6 +402,21 @@ class _MemberCard extends StatelessWidget {
                     member.name.of(other),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.school_outlined, size: 16, color: accent),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          member.major.of(lang),
+                          key: ValueKey('major-$index'),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Semantics(
