@@ -111,10 +111,10 @@ class AppServices {
   final ValueNotifier<String?> selectedCourseId = ValueNotifier(null);
 
   /// Light or dark, chosen with the switch next to the language button and
-  /// remembered in this browser. Dark by default (the identity's night
-  /// look, like the loading screen); switch to light on a projector.
+  /// remembered in this browser. Light by default (as the team asked);
+  /// dark only once chosen.
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(
-    loadThemeModeName() == 'light' ? ThemeMode.light : ThemeMode.dark,
+    loadThemeModeName() == 'dark' ? ThemeMode.dark : ThemeMode.light,
   );
 
   void toggleThemeMode() {

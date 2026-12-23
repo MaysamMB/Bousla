@@ -24,7 +24,7 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="theme-color" content="#141B2D">
+  <meta name="theme-color" content="#F6F8FC">
   <meta name="apple-mobile-web-app-title" content="Bousla">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
@@ -115,7 +115,10 @@
   <script>
     // Same light/dark choice as the app (lib/shared/theme_mode_store_web.dart).
     // The splash is the night version unless the user picked the light theme.
-    try { if (localStorage.getItem('bousla.themeMode') === 'light') document.documentElement.classList.add('light'); } catch (e) {}
+    // Light unless dark was chosen (as the app does).
+    var dark = false;
+    try { dark = localStorage.getItem('bousla.themeMode') === 'dark'; } catch (e) {}
+    if (!dark) document.documentElement.classList.add('light');
   </script>
   <div id="bousla-splash" role="status" aria-live="polite">
     <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
