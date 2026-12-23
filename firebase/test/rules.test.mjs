@@ -248,8 +248,25 @@ describe('course content', () => {
   });
 
   test('an instructor creates a course only in their own name', async () => {
-    await assertSucceeds(setDoc(doc(otherInstructor(), 'courses', 'c2'), { owner_id: 'teacher2' }));
-    await assertFails(setDoc(doc(otherInstructor(), 'courses', 'c3'), { owner_id: 'teacher' }));
+    const name = { ar: 'شبكات', en: 'Networks' };
+    await assertSucceeds(setDoc(doc(otherInstructor(), 'courses', 'c2'), { owner_id: 'teacher2', name, languages: ['ar', 'en'] }));
+    await assertFails(setDoc(doc(otherInstructor(), 'courses', 'c3'), { owner_id: 'teacher', name }));
+  });
+
+  test('a new course has a short {ar, en} name and no other fields', async () => {
+    const db = otherInstructor();
+    await assertFails(setDoc(doc(db, 'courses', 'c4'), { owner_id: 'teacher2' }));
+    await assertFails(setDoc(doc(db, 'courses', 'c5'), { owner_id: 'teacher2', name: { ar: 'x'.repeat(121), en: 'N' } }));
+    await assertFails(setDoc(doc(db, 'courses', 'c6'), { owner_id: 'teacher2', name: { ar: 'ش', en: 'N' }, admin: true }));
+    await assertFails(setDoc(doc(student(), 'courses', 'c7'), { owner_id: 'student1', name: { ar: 'ش', en: 'N' } }));
+  });
+
+  test('the owner adds approved topics to a new course; others cannot', async () => {
+    await assertSucceeds(setDoc(doc(otherInstructor(), 'courses', 'c8'), { owner_id: 'teacher2', name: { ar: 'ش', en: 'N' } }));
+    const topic = { id: 'routing', name: { ar: 'التوجيه', en: 'Routing' }, prerequisites: [], provenance: { source: 'ai_draft', status: 'approved' } };
+    await assertSucceeds(setDoc(doc(otherInstructor(), 'courses', 'c8', 'concepts', 'routing'), topic));
+    await assertFails(setDoc(doc(instructor(), 'courses', 'c8', 'concepts', 'x'), topic));
+    await assertFails(setDoc(doc(student(), 'courses', 'c8', 'concepts', 'y'), topic));
   });
 
   test('an instructor lists only their own courses', async () => {
@@ -303,6 +320,12 @@ describe('participants', () => {
     await assertFails(setDoc(doc(student('student3'), 'sessions', CODE, 'participants', 'student3'), { joined_at: serverTimestamp() }));
   });
 
+  test('joining writes only the server time, nothing else', async () => {
+    const ref = (uid) => doc(student(uid), 'sessions', CODE, 'participants', uid);
+    await assertFails(setDoc(ref('s_extra'), { joined_at: serverTimestamp(), name: '<b>hi</b>' }));
+    await assertFails(setDoc(ref('s_time'), { joined_at: new Date(0) }));
+  });
+
   test('students cannot list other participants', async () => {
     await assertFails(getDocs(collection(student(), 'sessions', CODE, 'participants')));
   });
@@ -339,6 +362,10 @@ describe('responses', () => {
     await assertFails(setDoc(ref, response('student1', { correct: true })));
     await assertFails(setDoc(ref, response('student1', { display_language: 'fr' })));
     await assertFails(setDoc(ref, response('student1', { submitted_at: new Date(0) })));
+    // No huge documents: short option IDs and written answers.
+    await assertFails(setDoc(ref, response('student1', { selected_option_id: 'a'.repeat(41) })));
+    await assertFails(setDoc(ref, response('student1', { free_text: 'x'.repeat(2001) })));
+    await assertSucceeds(setDoc(ref, response('student1', { free_text: 'جواب قصير' })));
   });
 
   test('Arabic and English answers are stored the same way', async () => {

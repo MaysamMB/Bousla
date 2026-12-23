@@ -8,6 +8,7 @@ export 'src/ai/feedback_explanation.dart';
 export 'src/ai/practice_quiz.dart';
 export 'src/ai/question_drafting.dart';
 export 'src/ai/resource_suggestions.dart';
+export 'src/ai/topic_drafting.dart';
 export 'src/career_gaps.dart';
 export 'src/class_insights.dart';
 export 'src/follow_up.dart';

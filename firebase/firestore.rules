@@ -71,8 +71,13 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if isInstructor()
         && resource.data.owner_id == request.auth.uid;
+      // A new course: its owner, a short {ar, en} name, and nothing else
+      // (instructors add courses from the app since Dec 2026).
       allow create: if isInstructor()
-        && request.resource.data.owner_id == request.auth.uid;
+        && request.resource.data.owner_id == request.auth.uid
+        && request.resource.data.keys()
+             .hasOnly(['owner_id', 'name', 'languages', 'created_at'])
+        && validTitle(request.resource.data.name);
       allow update: if ownsCourse(courseId)
         && request.resource.data.owner_id == request.auth.uid;
       allow delete: if ownsCourse(courseId);
@@ -129,8 +134,12 @@ service cloud.firestore {
       allow delete: if false;
 
       match /participants/{uid} {
+        // Only the time of joining, set by the server: nothing a student
+        // writes here can reach the instructor's screen.
         allow create: if signedIn() && request.auth.uid == uid
-          && sessionDoc(sessionId).data.status == 'open';
+          && sessionDoc(sessionId).data.status == 'open'
+          && request.resource.data.keys().hasOnly(['joined_at'])
+          && request.resource.data.joined_at == request.time;
         allow get: if signedIn() && request.auth.uid == uid;
         allow read: if ownsSession(sessionId);
         allow update, delete: if false;
@@ -153,6 +162,11 @@ service cloud.firestore {
              in sessionDoc(sessionId).data.question_keys
           && request.resource.data.display_language in ['ar', 'en']
           && request.resource.data.selected_option_id is string
+          && request.resource.data.selected_option_id.size() <= 40
+          // A written answer, if any, is kept short (no huge documents).
+          && (request.resource.data.get('free_text', null) == null
+              || (request.resource.data.free_text is string
+                  && request.resource.data.free_text.size() <= 2000))
           && request.resource.data.keys().hasOnly([
                'participant_id', 'question_id', 'question_version',
                'selected_option_id', 'display_language', 'free_text',
