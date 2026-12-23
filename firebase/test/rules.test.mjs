@@ -269,6 +269,25 @@ describe('course content', () => {
     await assertFails(setDoc(doc(student(), 'courses', 'c8', 'concepts', 'y'), topic));
   });
 
+  test('the owner renames a course; nothing else changes, nobody else renames', async () => {
+    const ref = (db) => doc(db, 'courses', COURSE);
+    await assertSucceeds(updateDoc(ref(instructor()), { name: { ar: 'قواعد البيانات', en: 'Databases' } }));
+    await assertFails(updateDoc(ref(instructor()), { owner_id: 'teacher2' }));
+    await assertFails(updateDoc(ref(instructor()), { name: { ar: 'ق', en: 'D', extra: 'x' } }));
+    await assertFails(updateDoc(ref(instructor()), { name: { ar: 'ق', en: 'x'.repeat(121) } }));
+    await assertFails(updateDoc(ref(otherInstructor()), { name: { ar: 'ق', en: 'Mine' } }));
+    await assertFails(updateDoc(ref(student()), { name: { ar: 'ق', en: 'Mine' } }));
+  });
+
+  test('the owner deletes a course and what is inside it; others cannot', async () => {
+    await assertFails(deleteDoc(doc(otherInstructor(), 'courses', COURSE, 'questions', 'q_ok_v1')));
+    await assertFails(deleteDoc(doc(otherInstructor(), 'courses', COURSE)));
+    await assertFails(deleteDoc(doc(student(), 'courses', COURSE)));
+    await assertSucceeds(deleteDoc(doc(instructor(), 'courses', COURSE, 'questions', 'q_ok_v1')));
+    await assertSucceeds(deleteDoc(doc(instructor(), 'courses', COURSE, 'answer_keys', 'q_ok_v1')));
+    await assertSucceeds(deleteDoc(doc(instructor(), 'courses', COURSE)));
+  });
+
   test('an instructor lists only their own courses', async () => {
     await assertSucceeds(getDocs(query(collection(instructor(), 'courses'), where('owner_id', '==', 'teacher'))));
     await assertFails(getDocs(collection(instructor(), 'courses')));

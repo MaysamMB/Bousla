@@ -53,7 +53,8 @@ class FirestoreContentRepository implements ContentRepository {
     final uid = currentUserId();
     if (uid == null) throw StateError('Not signed in');
     // Random part from Firestore's own ID generator.
-    final suffix = _db.collection('courses').doc().id.substring(0, 6).toLowerCase();
+    final suffix =
+        _db.collection('courses').doc().id.substring(0, 6).toLowerCase();
     final ref = _db.collection('courses').doc(newCourseId(name.en, suffix));
     // The course first: the rules check its owner before topics are added.
     await ref.set({
@@ -64,14 +65,84 @@ class FirestoreContentRepository implements ContentRepository {
     });
     final batch = _db.batch();
     for (final t in topics) {
-      batch.set(ref.collection('concepts').doc(t.id), conceptToJson(
-        t,
-        reviewedBy: uid,
-        modelName: modelName,
-      ));
+      batch.set(
+          ref.collection('concepts').doc(t.id),
+          conceptToJson(
+            t,
+            reviewedBy: uid,
+            modelName: modelName,
+          ));
     }
     await batch.commit();
     return Course(id: ref.id, name: name, ownerId: uid);
+  }
+
+  @override
+  Future<void> updateCourse(
+    String courseId, {
+    required LocalizedText name,
+    List<Concept> edited = const [],
+    List<NewCourseTopic> added = const [],
+    List<String> removed = const [],
+  }) async {
+    final uid = currentUserId();
+    if (uid == null) throw StateError('Not signed in');
+    final course = _db.collection('courses').doc(courseId);
+    final batch = _db.batch()
+      ..update(course, {
+        'name': {'ar': name.ar, 'en': name.en},
+      });
+    for (final c in edited) {
+      // Only what the instructor can change; who wrote it stays as it was.
+      batch.update(course.collection('concepts').doc(c.id), {
+        'name': {'ar': c.name.ar, 'en': c.name.en},
+        'prerequisites': c.prerequisites,
+      });
+    }
+    for (final t in added) {
+      batch.set(
+        course.collection('concepts').doc(t.id),
+        conceptToJson(t, reviewedBy: uid),
+      );
+    }
+    for (final id in removed) {
+      batch.delete(course.collection('concepts').doc(id));
+    }
+    await batch.commit();
+  }
+
+  @override
+  Future<void> deleteCourse(String courseId) async {
+    final course = _db.collection('courses').doc(courseId);
+    // Everything inside first: the rules check the course's owner, which
+    // they cannot once the course itself is gone.
+    final refs = <DocumentReference<Map<String, dynamic>>>[];
+    for (final name in const [
+      'concepts',
+      'questions',
+      'answer_keys',
+      'resources',
+    ]) {
+      refs.addAll(
+          (await course.collection(name).get()).docs.map((d) => d.reference));
+    }
+    for (final m in (await course.collection('materials').get()).docs) {
+      refs.addAll(
+        (await m.reference.collection('sections').get())
+            .docs
+            .map((d) => d.reference),
+      );
+      refs.add(m.reference);
+    }
+    // Firestore allows 500 writes per batch.
+    for (var i = 0; i < refs.length; i += 400) {
+      final batch = _db.batch();
+      for (final r in refs.skip(i).take(400)) {
+        batch.delete(r);
+      }
+      await batch.commit();
+    }
+    await course.delete();
   }
 
   @override

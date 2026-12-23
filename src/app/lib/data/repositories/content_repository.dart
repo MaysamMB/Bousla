@@ -21,6 +21,24 @@ abstract interface class ContentRepository {
     String? modelName,
   });
 
+  /// Instructor only: renames [courseId] and changes its topics. [edited]
+  /// keep their IDs (their names and prerequisites may change), [added]
+  /// are new, and [removed] are deleted: only topics no question uses
+  /// (the screen checks this).
+  Future<void> updateCourse(
+    String courseId, {
+    required LocalizedText name,
+    List<Concept> edited = const [],
+    List<NewCourseTopic> added = const [],
+    List<String> removed = const [],
+  });
+
+  /// Instructor only: deletes [courseId] and everything in it (topics,
+  /// questions, answer keys, resources, materials). Only for a course with
+  /// no sessions (the screen checks this): sessions and students' saved
+  /// feedback refer to their course.
+  Future<void> deleteCourse(String courseId);
+
   Future<List<Concept>> listConcepts(String courseId);
 
   /// The latest version of each question. Students must only ever receive

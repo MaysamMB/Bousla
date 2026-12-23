@@ -576,5 +576,20 @@
     "aboutTeamTitle": "الفريق",
     "aboutTeamBody": "صمّمت بوصلة وبنتها أربع طالبات من كلية تكنولوجيا المعلومات في جامعة الخليل.",
     "aboutLinkedIn": "لينكد إن",
-    "aboutFooter": "بوصلة · جامعة الخليل · إديوكاثون 2026"
+    "aboutFooter": "بوصلة · جامعة الخليل · إديوكاثون 2026",
+    "instructorEditCourse": "تعديل المادة",
+    "instructorCourseSave": "احفظ التغييرات",
+    "instructorCourseSaved": "تم حفظ المادة.",
+    "instructorCourseSaveFailed": "تعذّر الحفظ. تحقّق من الاتصال وحاول مرة أخرى.",
+    "instructorCourseEditHint": "تغيير اسم الموضوع يُبقي أسئلته مرتبطة به. ألغِ تحديد الموضوع لحذفه: فقط المواضيع التي لا يستعملها أي سؤال.",
+    "instructorTopicInUse": "تستعمله أسئلة ({count})، لذلك يبقى.",
+    "instructorTopicUnused": "لا أسئلة عليه بعد.",
+    "instructorTopicWillRemove": "سيُحذف عند الحفظ.",
+    "instructorTopicNew": "موضوع جديد: يُضاف عند الحفظ.",
+    "instructorCourseDeleteTitle": "حذف هذه المادة",
+    "instructorCourseDeleteHint": "يحذف المادة مع مواضيعها وأسئلتها ومفاتيح الإجابات ومصادرها وملفاتها. لا يمكن التراجع عن ذلك.",
+    "instructorCourseDeleteBody": "سيُحذف: المادة ومواضيعها، وأسئلتها ({count}) مع مفاتيح إجاباتها، ومصادرها وملفاتها. لا يمكن التراجع عن ذلك.",
+    "instructorCourseDeleteBlocked": "لهذه المادة جلسات ({count}). ملاحظات الطلاب وملفاتهم المحفوظة مرتبطة بها، لذلك لا يمكن حذفها. ما زال بإمكانك تغيير اسمها.",
+    "instructorCourseDeleteConfirm": "احذف",
+    "instructorCourseDeleted": "تم حذف المادة."
 }
