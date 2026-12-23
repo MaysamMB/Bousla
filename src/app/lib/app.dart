@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_services.dart';
+import 'features/home/about_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/instructor/auth/instructor_gate.dart';
 import 'features/instructor/content_review/content_review_screen.dart';
@@ -34,44 +35,44 @@ class BouslaApp extends StatelessWidget {
       child: ValueListenableBuilder<ThemeMode>(
         valueListenable: services.themeMode,
         builder: (context, themeMode, _) => ValueListenableBuilder<Locale>(
-        valueListenable: services.locale,
-        builder: (context, locale, _) => MaterialApp(
-          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-          debugShowCheckedModeBanner: false,
-          locale: locale,
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          theme: lightTheme,
-          darkTheme: darkTheme,
-          themeMode: themeMode,
-          onGenerateRoute: _route,
-          builder: services.inMemory
-              ? (context, child) => Banner(
-                    message: AppLocalizations.of(context).appInMemoryBanner,
-                    location: BannerLocation.bottomStart,
-                    layoutDirection: Directionality.of(context),
-                    textDirection: Directionality.of(context),
-                    color: const Color(0xFFB3261E),
-                    // The ribbon does not inherit the theme: use the bundled
-                    // fonts so Arabic does not show as empty boxes.
-                    textStyle: const TextStyle(
-                      color: Color(0xFFFFFFFF),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      height: 1,
-                      fontFamily: 'Sora',
-                      fontFamilyFallback: ['IBMPlexSansArabic'],
-                    ),
-                    child: child!,
-                  )
-              : null,
+          valueListenable: services.locale,
+          builder: (context, locale, _) => MaterialApp(
+            onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+            debugShowCheckedModeBanner: false,
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            theme: lightTheme,
+            darkTheme: darkTheme,
+            themeMode: themeMode,
+            onGenerateRoute: _route,
+            builder: services.inMemory
+                ? (context, child) => Banner(
+                      message: AppLocalizations.of(context).appInMemoryBanner,
+                      location: BannerLocation.bottomStart,
+                      layoutDirection: Directionality.of(context),
+                      textDirection: Directionality.of(context),
+                      color: const Color(0xFFB3261E),
+                      // The ribbon does not inherit the theme: use the bundled
+                      // fonts so Arabic does not show as empty boxes.
+                      textStyle: const TextStyle(
+                        color: Color(0xFFFFFFFF),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        height: 1,
+                        fontFamily: 'Sora',
+                        fontFamilyFallback: ['IBMPlexSansArabic'],
+                      ),
+                      child: child!,
+                    )
+                : null,
+          ),
         ),
-      ),
       ),
     );
   }
@@ -169,6 +170,7 @@ class BouslaApp extends StatelessWidget {
       ['instructor', ...] => const InstructorGate(child: CreateSessionScreen()),
       ['join'] => const JoinScreen(),
       ['me'] => const ProfileScreen(),
+      ['about'] => const AboutScreen(),
       ['join', final code, ...] => JoinScreen(initialCode: code),
       _ => const HomeScreen(),
     };

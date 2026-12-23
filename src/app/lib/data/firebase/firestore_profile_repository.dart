@@ -139,7 +139,20 @@ Map<String, dynamic> savedSessionToJson(SavedSession s) => {
             'correct': c.correct,
           },
       ],
+      if (s.feedback case final f?) 'feedback': savedFeedbackToJson(f),
       'added_at': FieldValue.serverTimestamp(),
+    };
+
+/// Only what the profile shows: the keys the security rules use for
+/// follow-ups (review and reassessment lists) stay with the session.
+Map<String, dynamic> savedFeedbackToJson(StudentFeedback f) => {
+      for (final e in f.toJson().entries)
+        if (!const {
+          'review_concept_ids',
+          'reassessment_questions',
+          'reassessment_question_keys',
+        }.contains(e.key))
+          e.key: e.value,
     };
 
 SavedSession savedSessionFromJson(String code, Map<String, dynamic> j) {
@@ -151,6 +164,10 @@ SavedSession savedSessionFromJson(String code, Map<String, dynamic> j) {
     courseId: j['course_id'] as String? ?? '',
     title: text(j['title']),
     addedAt: (j['added_at'] as Timestamp?)?.toDate(),
+    feedback: j['feedback'] is Map
+        ? StudentFeedback.fromJson(
+            Map<String, dynamic>.from(j['feedback'] as Map))
+        : null,
     concepts: [
       for (final c in (j['concepts'] as List? ?? const []))
         if (c is Map)

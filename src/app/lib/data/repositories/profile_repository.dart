@@ -34,6 +34,7 @@ class SavedSession {
     required this.concepts,
     this.title,
     this.addedAt,
+    this.feedback,
   });
 
   final String code;
@@ -41,6 +42,12 @@ class SavedSession {
   final LocalizedText? title;
   final List<SavedConcept> concepts;
   final DateTime? addedAt;
+
+  /// A copy of the student's own feedback for this session (knowledge map,
+  /// hints, next steps with their resources, explanation), so the profile
+  /// shows it later from any browser. Without the private follow-up
+  /// questions. Null for sessions saved before Dec 2026.
+  final StudentFeedback? feedback;
 }
 
 /// How the student shows themselves in their own profile. Seen by them
@@ -200,6 +207,7 @@ SavedSession savedSessionFrom(
       courseId: session.courseId,
       title: session.title,
       addedAt: addedAt,
+      feedback: feedbackSnapshot(feedback),
       concepts: [
         for (final FeedbackConcept c in feedback.concepts)
           SavedConcept(
@@ -210,4 +218,14 @@ SavedSession savedSessionFrom(
             correct: c.correct,
           ),
       ],
+    );
+
+/// The feedback as kept in the profile: everything the student was shown,
+/// without the private follow-up questions (they belong to the session).
+StudentFeedback feedbackSnapshot(StudentFeedback f) => StudentFeedback(
+      language: f.language,
+      concepts: f.concepts,
+      hints: f.hints,
+      recommendations: f.recommendations,
+      explanation: f.explanation,
     );

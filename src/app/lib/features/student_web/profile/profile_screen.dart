@@ -8,7 +8,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/language.dart';
 import '../../../shared/widgets/language_switcher.dart';
 import '../career/career_screen.dart';
-import '../feedback/feedback_screen.dart' show stateLabel;
+import '../../../data/feedback.dart';
+import '../feedback/feedback_screen.dart' show FeedbackView, stateLabel;
 import '../knowledge_map/knowledge_map_screen.dart';
 import '../../../shared/widgets/bousla_mark.dart';
 import 'consent_dialog.dart';
@@ -192,10 +193,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _join() => Navigator.of(context).pushNamed('/join');
 
+  /// The session's feedback: the copy kept in the profile, or for sessions
+  /// saved before copies were kept, the live feedback under this account
+  /// (a session moved from another browser has none). Null when neither.
+  /// Never a graph guessed from the saved summary.
+  Future<StudentFeedback?> _feedbackFor(SavedSession s) async {
+    if (s.feedback case final f?) return f;
+    final uid = _account?.uid;
+    if (uid == null) return null;
+    try {
+      return await ServicesScope.of(context)
+          .sessions
+          .watchMyFeedback(s.code, uid)
+          .first
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens a saved session's knowledge map, or its feedback with the next
+  /// steps and resources.
+  Future<void> _openSaved(SavedSession s, {required bool map}) async {
+    final l = AppLocalizations.of(context);
+    final lang = currentLanguage(context);
+    final navigator = Navigator.of(context);
+    final feedback = await _feedbackFor(s);
+    if (!mounted) return;
+    if (feedback == null) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l.studentDashboardMapUnavailable),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.studentProfileCancel),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => map
+            ? KnowledgeMapScreen(feedback: feedback)
+            : Scaffold(
+                appBar: AppBar(
+                  title: Text(_sessionName(l, s, lang)),
+                  actions: const [LanguageSwitcher()],
+                ),
+                // Shown only: no ticks or follow-up from here.
+                body: FeedbackView(feedback: feedback),
+              ),
+      ),
+    );
+  }
+
   Future<void> _showMap(List<SavedSession> sessions) async {
     final l = AppLocalizations.of(context);
     final lang = currentLanguage(context);
-    final services = ServicesScope.of(context);
     final navigator = Navigator.of(context);
     final uid = _account?.uid;
     if (uid == null) return;
@@ -239,23 +297,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _join();
       return;
     }
-    try {
-      final feedback = await services.sessions
-          .watchMyFeedback(code, uid)
-          .first
-          .timeout(const Duration(seconds: 15));
-      if (!mounted) return;
-      if (feedback != null) {
-        await navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => KnowledgeMapScreen(feedback: feedback),
-          ),
-        );
-        return;
-      }
-    } catch (_) {
-      // A transferred session may not have feedback under this account UID.
-      // Never guess a graph from the saved summary.
+    final saved = sessions.where((s) => s.code == code).firstOrNull;
+    final feedback = saved == null ? null : await _feedbackFor(saved);
+    if (!mounted) return;
+    if (feedback != null) {
+      await navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => KnowledgeMapScreen(feedback: feedback),
+        ),
+      );
+      return;
     }
     if (!mounted) return;
     await showDialog<void>(
@@ -556,6 +607,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             '${l.studentFeedbackEvidence(c.correct, c.attempts)}',
                                           ),
                                         ),
+                                    Wrap(
+                                      spacing: 8,
+                                      children: [
+                                        TextButton.icon(
+                                          key: ValueKey('saved-map-${s.code}'),
+                                          onPressed: () =>
+                                              _openSaved(s, map: true),
+                                          icon: const Icon(
+                                            Icons.account_tree_outlined,
+                                          ),
+                                          label: Text(l.studentDashboardMap),
+                                        ),
+                                        TextButton.icon(
+                                          key: ValueKey(
+                                            'saved-feedback-${s.code}',
+                                          ),
+                                          onPressed: () =>
+                                              _openSaved(s, map: false),
+                                          icon: const Icon(
+                                            Icons.menu_book_outlined,
+                                          ),
+                                          label: Text(
+                                            l.studentProfileSessionFeedback,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     Align(
                                       alignment: AlignmentDirectional.centerEnd,
                                       child: IconButton(
