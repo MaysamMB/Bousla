@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:bousla_app/app.dart';
+import 'package:bousla_app/data/ai/question_generator.dart';
+import 'package:bousla_app/data/ai/topic_generator.dart';
 import 'package:bousla_app/app_services.dart';
 import 'package:bousla_app/data/fake/in_memory_content_repository.dart';
 import 'package:bousla_app/data/fake/in_memory_session_repository.dart';
@@ -11,6 +15,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _db = 'database_systems';
+
+class _ChapterTopics implements TopicGenerator {
+  List<LocalizedText> known = const [];
+
+  @override
+  String get modelName => 'model-x';
+
+  @override
+  Future<TopicParseResult> proposeTopics({
+    required MaterialFile material,
+    required int maxTopics,
+    List<LocalizedText> knownTopics = const [],
+  }) async {
+    known = knownTopics;
+    return const TopicParseResult(
+      dropped: [],
+      accepted: [
+        // Already in the course under the same name: left out.
+        GeneratedTopic(
+          id: 'primary_key',
+          name: LocalizedText(ar: 'المفتاح الأساسي', en: 'Primary key'),
+        ),
+        GeneratedTopic(
+          id: 'normalization',
+          name: LocalizedText(ar: 'التطبيع', en: 'Normalization'),
+          prerequisites: ['primary_key'],
+          sourceLocation: 'chapter 4',
+        ),
+      ],
+    );
+  }
+}
 
 void main() {
   test('courseChangesFrom: renames keep IDs, removals leave prerequisites', () {
@@ -97,6 +133,7 @@ void main() {
   Future<AppServices> openEdit(
     WidgetTester tester, {
     Future<void> Function(AppServices)? before,
+    TopicGenerator? topics,
   }) async {
     tester.view.physicalSize = const Size(1000, 2600);
     tester.view.devicePixelRatio = 1;
@@ -105,6 +142,7 @@ void main() {
       content: InMemoryContentRepository(),
       sessions: InMemorySessionRepository(),
       inMemory: true,
+      topicGenerator: topics,
       initialLocale: const Locale('en'),
     );
     await before?.call(services);
@@ -218,5 +256,66 @@ void main() {
       [_db],
     );
     expect(other.selectedCourseId.value, isNull);
+  });
+
+  test('courseChangesFrom: new topics keep prerequisites on existing ones', () {
+    const original = [Concept(id: 'a', name: LocalizedText(ar: 'أ', en: 'A'))];
+    final rows = [
+      TopicRow(key: 'a', ar: 'أ', en: 'A', existing: true),
+      TopicRow(
+        key: 'f1_b',
+        ar: 'ب',
+        en: 'B',
+        prerequisites: ['a'],
+        proposedByAi: true,
+        sourceLocation: 'chapter 2',
+      ),
+      TopicRow(key: 'f1_c', ar: 'ج', en: 'C', prerequisites: ['f1_b']),
+    ];
+    final added = courseChangesFrom(original, rows).added;
+    expect([for (final t in added) t.id], ['b', 'c']);
+    expect(added[0].prerequisites, ['a']);
+    expect(added[0].proposedByAi, isTrue);
+    expect(added[0].sourceLocation, 'chapter 2');
+    expect(added[1].prerequisites, ['b']);
+  });
+
+  testWidgets('an instructor adds the topics of another chapter', (
+    tester,
+  ) async {
+    final topics = _ChapterTopics();
+    final services = await openEdit(tester, topics: topics);
+    final course = (await services.content.listCourses()).single;
+    Navigator.of(tester.element(find.text('Database Systems'))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EditCourseScreen(
+          course: course,
+          pickMaterial: () async => MaterialFile(
+            name: 'chapter4.pdf',
+            mimeType: 'application/pdf',
+            bytes: Uint8List(10),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('edit-propose-chapter')));
+    await tester.pumpAndSettle();
+    expect(
+      [for (final t in topics.known) t.en],
+      ['Relational Model', 'Primary Key', 'Foreign Key'],
+    );
+    expect(
+      find.text('New topics from this file: 1. Check each one before saving.'
+          ' · Already on the list, left out: 1 · Files read: chapter4.pdf'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('save-course')));
+    await tester.tap(find.byKey(const ValueKey('save-course')));
+    await tester.pumpAndSettle();
+
+    final concepts = await services.content.listConcepts(_db);
+    expect(concepts.last.id, 'normalization');
+    expect(concepts.last.prerequisites, ['primary_key']);
   });
 }
