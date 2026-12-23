@@ -42,7 +42,7 @@
         ]
       },
       {
-        "source": "**/*.@(html|js|json|mjs)",
+        "source": "**/*.@(html|js|json|mjs|otf|ttf)",
         "headers": [
           {
             "key": "Cache-Control",

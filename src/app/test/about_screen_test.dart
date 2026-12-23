@@ -29,6 +29,9 @@ void main() {
     expect(find.text('Computer Science'), findsOneWidget);
     expect(find.text('Computer Science / Minor in Data Science & AI'),
         findsNWidgets(3));
+    // Maysam's own photo; initials for the others.
+    expect(find.byKey(const ValueKey('photo-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('photo-1')), findsNothing);
     // The other language's name is shown under each one.
     expect(find.text('ميسم برادعيه'), findsOneWidget);
   });

@@ -13,6 +13,7 @@ class TeamMember {
     required this.name,
     required this.major,
     required this.linkedIn,
+    this.photo,
   });
 
   final LocalizedText name;
@@ -20,6 +21,9 @@ class TeamMember {
   /// Their study programme at Hebron University (College of IT).
   final LocalizedText major;
   final String linkedIn;
+
+  /// A bundled photo (asset path), shared by its owner; initials otherwise.
+  final String? photo;
 
   /// The first letter of each part of the name, for the round badge.
   String initials(Language lang) => name
@@ -49,6 +53,7 @@ const bouslaTeam = [
     name: LocalizedText(ar: 'ميسم برادعيه', en: 'Maysam Baradiya'),
     major: _computerScience,
     linkedIn: 'https://www.linkedin.com/in/maysam-baradiya-589757347/',
+    photo: 'assets/team/maysam.jpg',
   ),
   TeamMember(
     name: LocalizedText(ar: 'ياسمين النتشة', en: 'Yasmeen Alnatsheh'),
@@ -371,22 +376,34 @@ class _MemberCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 56,
-              height: 56,
+              width: 64,
+              height: 64,
               alignment: Alignment.center,
+              padding: const EdgeInsets.all(2.5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: [accent, accent.withValues(alpha: 0.55)],
                 ),
               ),
-              child: Text(
-                member.initials(lang),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.surface,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: member.photo != null
+                  ? ClipOval(
+                      child: Image.asset(
+                        member.photo!,
+                        key: ValueKey('photo-$index'),
+                        width: 59,
+                        height: 59,
+                        fit: BoxFit.cover,
+                        semanticLabel: member.name.of(lang),
+                      ),
+                    )
+                  : Text(
+                      member.initials(lang),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.surface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
             ),
             const SizedBox(width: 14),
             Expanded(
