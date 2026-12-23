@@ -221,6 +221,9 @@ void main() {
     final courses = await content.listCourses();
     final added = courses.singleWhere((c) => c.name.en == 'Computer Networks');
     expect(services.selectedCourseId.value, added.id);
+    // Its files are kept in this tab, to draft questions without
+    // choosing them again.
+    expect(services.recentMaterials.of(added.id), hasLength(1));
     final concepts = await content.listConcepts(added.id);
     expect([for (final c in concepts) c.id], ['osi_model', 'routing', 'bgp']);
     expect(concepts[1].prerequisites, ['osi_model']);

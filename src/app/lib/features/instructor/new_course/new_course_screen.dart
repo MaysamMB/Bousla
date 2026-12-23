@@ -44,6 +44,10 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
   /// chapters, each its own file. Each adds its new topics.
   final _files = <String>[];
 
+  /// The files themselves, remembered for this course once it is created
+  /// (see [RecentMaterials]), so drafting questions can use them again.
+  final _materials = <MaterialFile>[];
+
   /// Proposals that repeated a topic already on the list.
   var _repeated = 0;
 
@@ -87,6 +91,7 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
         final (rows, repeated) =
             chapterRows(result.accepted, _rows, 'f${_files.length + 1}_');
         _files.add(file.name);
+        _materials.add(file);
         _repeated = repeated;
         _proposal = (rows.length, result.dropped.length);
         _rows.addAll(rows);
@@ -130,6 +135,9 @@ class _NewCourseScreenState extends State<NewCourseScreen> {
         topics: courseTopicsFrom(_rows),
         modelName: _modelName,
       );
+      for (final m in _materials) {
+        services.recentMaterials.add(course.id, m);
+      }
       services.selectedCourseId.value = course.id;
       if (mounted) Navigator.of(context).pop(course);
     } catch (_) {

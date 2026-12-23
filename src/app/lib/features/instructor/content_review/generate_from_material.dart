@@ -125,6 +125,20 @@ class _GenerateFromMaterialDialogState
   /// Every draft was dropped by the checks (nothing to review).
   var _nothingUsable = false;
 
+  var _preselected = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The course's newest file from this tab (e.g. the one its topics were
+    // proposed from) is chosen already; the instructor can pick another.
+    if (_preselected) return;
+    _preselected = true;
+    final recent =
+        ServicesScope.of(context).recentMaterials.of(widget.courseId);
+    if (recent.isNotEmpty) _file = recent.last;
+  }
+
   List<Concept> get _approved => [
         for (final c in widget.concepts)
           if (c.status == ReviewStatus.approved) c,
@@ -137,7 +151,10 @@ class _GenerateFromMaterialDialogState
     });
     try {
       final file = await widget.pickMaterial();
-      if (file != null && mounted) setState(() => _file = file);
+      if (file != null && mounted) {
+        ServicesScope.of(context).recentMaterials.add(widget.courseId, file);
+        setState(() => _file = file);
+      }
     } on QuestionGenerationException catch (e) {
       if (mounted) setState(() => _problem = e.problem);
     }
@@ -230,6 +247,8 @@ class _GenerateFromMaterialDialogState
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final file = _file;
+    final recent =
+        ServicesScope.of(context).recentMaterials.of(widget.courseId);
     final noConcepts = _approved.isEmpty;
     return AlertDialog(
       title: Text(l.reviewAiDialogTitle),
@@ -248,10 +267,38 @@ class _GenerateFromMaterialDialogState
                   style: TextStyle(color: theme.colorScheme.error),
                 )
               else ...[
+                if (recent.isNotEmpty) ...[
+                  Text(l.reviewAiRecentFiles, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final (i, f) in recent.indexed)
+                        ChoiceChip(
+                          key: ValueKey('recent-file-$i'),
+                          avatar:
+                              const Icon(Icons.description_outlined, size: 18),
+                          label: Text(f.name, textDirection: TextDirection.ltr),
+                          selected: identical(file, f),
+                          onSelected: _busy
+                              ? null
+                              : (_) => setState(() {
+                                    _file = f;
+                                    _problem = null;
+                                    _nothingUsable = false;
+                                  }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pick,
                   icon: const Icon(Icons.upload_file),
-                  label: Text(l.reviewAiPickFile),
+                  label: Text(recent.isEmpty
+                      ? l.reviewAiPickFile
+                      : l.reviewAiPickOtherFile),
                 ),
                 if (file != null) ...[
                   const SizedBox(height: 8),
