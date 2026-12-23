@@ -7,7 +7,9 @@ import 'data/ai/feedback_explainer.dart';
 import 'data/ai/practice_quiz_generator.dart';
 import 'data/ai/topic_generator.dart';
 import 'data/ai/question_generator.dart';
+import 'data/ai/material_transcriber.dart';
 import 'data/ai/recent_materials.dart';
+import 'data/repositories/material_text_repository.dart';
 import 'data/ai/resource_suggester.dart';
 import 'data/ai/teaching_draft_generator.dart';
 import 'data/fake/in_memory_session_repository.dart';
@@ -33,6 +35,8 @@ class AppServices {
     this.teachingDraftGenerator,
     this.resourceSuggester,
     this.practiceQuizGenerator,
+    this.materialTranscriber,
+    MaterialTextStore? materialTexts,
     ProfileRepository? profiles,
     FollowUpRepository? followUps,
     AiReportRepository? aiReports,
@@ -40,6 +44,7 @@ class AppServices {
   })  : auth = auth ?? InMemoryAuthService(),
         profiles = profiles ?? InMemoryProfileRepository(),
         aiReports = aiReports ?? InMemoryAiReportRepository(),
+        materialTexts = materialTexts ?? InMemoryMaterialTextStore(),
         locale = ValueNotifier(initialLocale) {
     this.followUps = followUps ??
         switch ((content, sessions)) {
@@ -85,6 +90,12 @@ class AppServices {
 
   /// Course files used in this tab, to use again without choosing them.
   final recentMaterials = RecentMaterials();
+
+  /// The text of course files, kept 3 days after upload (owner only).
+  final MaterialTextStore materialTexts;
+
+  /// Reads a PDF into text so it can be kept. Null without AI.
+  final MaterialTranscriber? materialTranscriber;
 
   /// Reports sent from the "send feedback" button when an AI feature fails.
   final AiReportRepository aiReports;

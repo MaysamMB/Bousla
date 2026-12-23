@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -54,6 +56,11 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
     final services = ServicesScope.of(context);
     final repo = services.content;
     final courses = await repo.listCourses();
+    // Course file texts are kept 3 days; Firestore cannot delete them by
+    // itself on this plan, so the instructor's app does, in the background.
+    unawaited(services.materialTexts
+        .deleteExpired([for (final c in courses) c.id]).catchError((Object e) =>
+            debugPrint('Bousla: could not delete old file texts: $e')));
     final course = chooseCourse(courses, services.selectedCourseId.value);
     if (course == null) return null;
     // A session that is still running (after a reload, or left open) is

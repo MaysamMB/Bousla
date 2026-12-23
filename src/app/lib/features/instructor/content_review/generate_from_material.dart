@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -10,6 +11,8 @@ import '../../../data/ai/office_text.dart';
 import '../../../data/ai/question_generator.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ai_report_button.dart';
+import '../../../data/ai/course_material_keeper.dart';
+import '../../../data/repositories/material_text_repository.dart';
 
 /// Picks a file; returns null when cancelled. Replaced in tests.
 typedef PickMaterial = Future<MaterialFile?> Function();
@@ -127,6 +130,9 @@ class _GenerateFromMaterialDialogState
 
   var _preselected = false;
 
+  /// The course's files kept as text (3 days after upload), by name.
+  var _saved = <String, (SavedMaterial, MaterialFile)>{};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -137,6 +143,53 @@ class _GenerateFromMaterialDialogState
     final recent =
         ServicesScope.of(context).recentMaterials.of(widget.courseId);
     if (recent.isNotEmpty) _file = recent.last;
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final store = ServicesScope.of(context).materialTexts;
+    try {
+      final saved = await store.list(widget.courseId);
+      if (!mounted) return;
+      setState(() {
+        _saved = {
+          for (final m in saved)
+            m.name: (
+              m,
+              MaterialFile(
+                name: m.name,
+                mimeType: 'text/plain',
+                bytes: Uint8List.fromList(utf8.encode(m.text)),
+              ),
+            ),
+        };
+        if (_file == null && saved.isNotEmpty) {
+          _file = _saved[saved.last.name]!.$2;
+        }
+      });
+    } catch (e) {
+      debugPrint('Bousla: could not list kept course files: $e');
+    }
+  }
+
+  Future<void> _forget(SavedMaterial m) async {
+    final services = ServicesScope.of(context);
+    await services.materialTexts.delete(widget.courseId, m.id);
+    if (!mounted) return;
+    setState(() {
+      final gone = _saved.remove(m.name);
+      if (gone != null && identical(_file, gone.$2)) _file = null;
+    });
+  }
+
+  /// The files to offer: this tab's, then the kept ones not in it.
+  List<(MaterialFile, SavedMaterial?)> _options(List<MaterialFile> recent) {
+    final names = {for (final f in recent) f.name};
+    return [
+      for (final f in recent) (f, _saved[f.name]?.$1),
+      for (final e in _saved.values)
+        if (!names.contains(e.$1.name)) (e.$2, e.$1),
+    ];
   }
 
   List<Concept> get _approved => [
@@ -152,7 +205,12 @@ class _GenerateFromMaterialDialogState
     try {
       final file = await widget.pickMaterial();
       if (file != null && mounted) {
-        ServicesScope.of(context).recentMaterials.add(widget.courseId, file);
+        // Kept as text for 3 days, in the background.
+        unawaited(keepCourseMaterial(
+          ServicesScope.of(context),
+          widget.courseId,
+          file,
+        ));
         setState(() => _file = file);
       }
     } on QuestionGenerationException catch (e) {
@@ -247,8 +305,9 @@ class _GenerateFromMaterialDialogState
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final file = _file;
-    final recent =
-        ServicesScope.of(context).recentMaterials.of(widget.courseId);
+    final options = _options(
+      ServicesScope.of(context).recentMaterials.of(widget.courseId),
+    );
     final noConcepts = _approved.isEmpty;
     return AlertDialog(
       title: Text(l.reviewAiDialogTitle),
@@ -267,19 +326,23 @@ class _GenerateFromMaterialDialogState
                   style: TextStyle(color: theme.colorScheme.error),
                 )
               else ...[
-                if (recent.isNotEmpty) ...[
+                if (options.isNotEmpty) ...[
                   Text(l.reviewAiRecentFiles, style: theme.textTheme.bodySmall),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      for (final (i, f) in recent.indexed)
-                        ChoiceChip(
+                      for (final (i, (f, kept)) in options.indexed)
+                        InputChip(
                           key: ValueKey('recent-file-$i'),
                           avatar:
                               const Icon(Icons.description_outlined, size: 18),
-                          label: Text(f.name, textDirection: TextDirection.ltr),
+                          label: Text(
+                            kept == null
+                                ? f.name
+                                : '${f.name} · ${l.reviewAiKeptUntil(kept.expiresAt)}',
+                          ),
                           selected: identical(file, f),
                           onSelected: _busy
                               ? null
@@ -288,6 +351,11 @@ class _GenerateFromMaterialDialogState
                                     _problem = null;
                                     _nothingUsable = false;
                                   }),
+                          // Kept files can be deleted now.
+                          onDeleted: kept == null || _busy
+                              ? null
+                              : () => _forget(kept),
+                          deleteButtonTooltipMessage: l.reviewAiDeleteKept,
                         ),
                     ],
                   ),
@@ -296,7 +364,7 @@ class _GenerateFromMaterialDialogState
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pick,
                   icon: const Icon(Icons.upload_file),
-                  label: Text(recent.isEmpty
+                  label: Text(options.isEmpty
                       ? l.reviewAiPickFile
                       : l.reviewAiPickOtherFile),
                 ),

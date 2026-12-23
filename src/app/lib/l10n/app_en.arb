@@ -267,7 +267,7 @@
     "instructorTopicsTitle": "Topics",
     "instructorTopicsHint": "Questions, students' feedback and the knowledge map are organised by topic. AI can propose the topics from the course material; keep, rename or untick each one, or add your own.",
     "instructorTopicsPropose": "Propose topics from the material (AI)",
-    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF, PowerPoint .pptx, Word .docx or text). A course in several chapters: start with one file, then add the others. The file is sent to the AI to read and is not stored.",
+    "instructorTopicsFileNote": "Choose the syllabus, notes or slides (PDF, PowerPoint .pptx, Word .docx or text). A course in several chapters: start with one file, then add the others. The file is sent to the AI to read; its text is kept for this course for 3 days (only you see it), to draft questions from it, then deleted.",
     "instructorTopicsWorking": "Reading the material…",
     "instructorTopicsProposed": "AI proposed {count} topics. Check each one before creating the course.",
     "@instructorTopicsProposed": {"placeholders": {"count": {"type": "int"}}},
@@ -288,7 +288,7 @@
     "instructorCourseDraftQuestions": "Draft questions",
     "reviewAiGenerate":  "Draft questions from material (AI)",
     "reviewAiDialogTitle":  "Draft questions from your material",
-    "reviewAiPrivacy":  "The file is sent to Google Gemini (through Firebase) to suggest questions in Arabic and English. It is not stored. Do not upload files with personal data. Every suggested question stays a draft until you review it.",
+    "reviewAiPrivacy":  "The file is sent to Google Gemini (through Firebase) to suggest questions in Arabic and English. Its text (not the file) is kept for this course for 3 days, so you can use it again, then deleted; only you can see it, and you can delete it sooner. A PDF is read by AI to keep its text. Do not upload files with personal data. Every suggested question stays a draft until you review it.",
     "reviewAiPickFile":  "Choose a file (PDF, PowerPoint, Word or text)",
     "reviewAiFileChosen":  "{name} · {sizeKb} KB",
     "@reviewAiFileChosen":  {
@@ -914,7 +914,7 @@
     "instructorCourseDeleteConfirm": "Delete",
     "instructorCourseDeleted": "Course deleted.",
     "instructorTopicsProposeMore": "Add topics from another chapter or file (AI)",
-    "instructorTopicsChapterNote": "A course is often several chapters. Choose one more chapter's file: AI proposes only topics the course does not have yet. The file is not stored.",
+    "instructorTopicsChapterNote": "A course is often several chapters. Choose one more chapter's file: AI proposes only topics the course does not have yet. Its text is kept for 3 days, then deleted.",
     "instructorTopicsFilesRead": "Files read: {files}",
     "@instructorTopicsFilesRead": {"placeholders": {"files": {"type": "String"}}},
     "instructorTopicsRepeated": "Already on the list, left out: {count}",
@@ -928,6 +928,9 @@
     "aiReportSend": "Send",
     "aiReportSent": "Thank you. The team received it.",
     "aiReportFailed": "Could not send. Check the connection and try again.",
-    "reviewAiRecentFiles": "Files you used for this course (kept until the page is reloaded; not stored):",
-    "reviewAiPickOtherFile": "Choose another file"
+    "reviewAiRecentFiles": "This course's files (their text is kept for 3 days after upload, only for you):",
+    "reviewAiPickOtherFile": "Choose another file",
+    "reviewAiKeptUntil": "kept until {date}",
+    "@reviewAiKeptUntil": {"placeholders": {"date": {"type": "DateTime", "format": "MMMd"}}},
+    "reviewAiDeleteKept": "Delete its text now"
 }

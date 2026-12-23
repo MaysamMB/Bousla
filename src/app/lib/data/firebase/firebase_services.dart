@@ -10,6 +10,8 @@ import 'firebase_config.dart';
 import 'firestore_content_repository.dart';
 import 'firestore_follow_up_repository.dart';
 import 'firestore_ai_report_repository.dart';
+import 'firestore_material_text_store.dart';
+import 'gemini_material_transcriber.dart';
 import 'firestore_profile_repository.dart';
 import 'firestore_session_repository.dart';
 import 'gemini_feedback_explainer.dart';
@@ -85,6 +87,8 @@ Future<AppServices> firebaseServices(
     teachingDraftGenerator: GeminiTeachingDraftGenerator(),
     resourceSuggester: GeminiResourceSuggester(),
     practiceQuizGenerator: GeminiPracticeQuizGenerator(),
+    materialTranscriber: GeminiMaterialTranscriber(),
+    materialTexts: FirestoreMaterialTextStore(db),
     profiles: FirestoreProfileRepository(db),
     aiReports: FirestoreAiReportRepository(
       db,

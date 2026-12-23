@@ -122,6 +122,7 @@ class FirestoreContentRepository implements ContentRepository {
       'questions',
       'answer_keys',
       'resources',
+      'material_texts',
     ]) {
       refs.addAll(
           (await course.collection(name).get()).docs.map((d) => d.reference));

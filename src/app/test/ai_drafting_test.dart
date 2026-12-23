@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bousla_app/app_services.dart';
+import 'package:bousla_app/data/repositories/material_text_repository.dart';
 import 'package:bousla_app/data/ai/question_generator.dart';
 import 'package:bousla_app/data/fake/in_memory_content_repository.dart';
 import 'package:bousla_app/data/fake/in_memory_session_repository.dart';
@@ -203,6 +205,7 @@ void main() {
       WidgetTester tester,
       QuestionGenerator? generator, {
       List<MaterialFile> recent = const [],
+      MaterialTextStore? kept,
     }) async {
       tester.view.physicalSize = const Size(1000, 2400);
       tester.view.devicePixelRatio = 1;
@@ -212,6 +215,7 @@ void main() {
         content: content,
         sessions: InMemorySessionRepository(),
         questionGenerator: generator,
+        materialTexts: kept,
       );
       for (final f in recent) {
         services.recentMaterials.add('database_systems', f);
@@ -253,7 +257,8 @@ void main() {
       final content = await open(tester, generator);
       await tester.tap(find.text('Draft questions from material (AI)'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('It is not stored'), findsOneWidget);
+      expect(find.textContaining('kept for this course for 3 days'),
+          findsOneWidget);
       // Nothing is sent before a file is chosen.
       final start = find.widgetWithText(FilledButton, 'Draft questions');
       expect(tester.widget<FilledButton>(start).onPressed, isNull);
@@ -439,7 +444,7 @@ void main() {
       expect(find.byKey(const ValueKey('recent-file-0')), findsOneWidget);
       expect(
         tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('recent-file-1')))
+            .widget<InputChip>(find.byKey(const ValueKey('recent-file-1')))
             .selected,
         isTrue,
       );
@@ -449,6 +454,34 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
       await tester.pumpAndSettle();
       expect(generator.lastMaterial?.name, 'lecture03.pdf');
+    });
+
+    testWidgets('a kept file text is offered after a reload, and deleted', (
+      tester,
+    ) async {
+      // Another tab (or a reload): nothing in memory, the text is kept.
+      final kept = InMemoryMaterialTextStore();
+      await kept.save('database_systems',
+          name: 'chapter2.pptx', kind: 'pptx', text: 'Slide 1:\nKeys');
+      final generator = _FakeGenerator(
+        result: const DraftParseResult(accepted: [], dropped: []),
+      );
+      await open(tester, generator, kept: kept);
+      await tester.tap(find.text('Draft questions from material (AI)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('chapter2.pptx · kept until'), findsOneWidget);
+      // Chosen already: drafting uses its text.
+      await tester.tap(find.widgetWithText(FilledButton, 'Draft questions'));
+      await tester.pumpAndSettle();
+      expect(generator.lastMaterial?.name, 'chapter2.pptx');
+      expect(utf8.decode(generator.lastMaterial!.bytes), 'Slide 1:\nKeys');
+      expect(generator.lastMaterial!.mimeType, 'text/plain');
+
+      // Nothing usable was drafted, so the dialog is still open.
+      await tester.tap(find.byTooltip('Delete its text now'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('recent-file-0')), findsNothing);
+      expect(await kept.list('database_systems'), isEmpty);
     });
   });
 }
