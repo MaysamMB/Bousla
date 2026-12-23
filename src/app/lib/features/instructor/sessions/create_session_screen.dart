@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import '../../../app_services.dart';
 import '../../../data/models.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/language.dart';
 import '../../../shared/widgets/language_switcher.dart';
 import '../course_picker.dart';
+import '../new_course/new_course_screen.dart';
 import 'class_statistics_screen.dart';
 import 'join_qr.dart';
 import '../../../data/session_title.dart';
@@ -142,6 +144,31 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   }
 
   // A block body: setState must not get a Future back.
+  /// Adds a course (name and topics); it becomes the chosen course. Then
+  /// offers to draft its questions from the material.
+  Future<void> _newCourse() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final course = await navigator.push<Course>(
+      MaterialPageRoute(builder: (_) => const NewCourseScreen()),
+    );
+    if (course == null || !mounted) return;
+    _reload();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text(
+          l.instructorCourseCreated(course.name.of(currentLanguage(context))),
+        ),
+        action: SnackBarAction(
+          label: l.instructorCourseDraftQuestions,
+          onPressed: () => navigator.pushNamed('/instructor/review'),
+        ),
+      ),
+    );
+  }
+
   void _reload() => setState(() {
     _content = _loadContent();
   });
@@ -199,7 +226,19 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(l.instructorNoCourse, textAlign: TextAlign.center),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(l.instructorNoCourse, textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        key: const ValueKey('first-course'),
+                        onPressed: _newCourse,
+                        icon: const Icon(Icons.add),
+                        label: Text(l.instructorFirstCourse),
+                      ),
+                    ],
+                  ),
                 ),
               );
             }
@@ -215,6 +254,16 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                   enabled: session == null,
                   onChanged: _reload,
                 ),
+                if (session == null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const ValueKey('new-course'),
+                      onPressed: _newCourse,
+                      icon: const Icon(Icons.add),
+                      label: Text(l.instructorNewCourse),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Text(l.instructorQuestionsAvailable(questions.length)),
                 const SizedBox(height: 24),

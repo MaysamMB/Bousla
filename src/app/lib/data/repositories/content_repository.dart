@@ -11,6 +11,16 @@ import '../resource_review.dart';
 abstract interface class ContentRepository {
   Future<List<Course>> listCourses();
 
+  /// Instructor only. Creates a course owned by the signed-in instructor,
+  /// with the topics they kept (approved: they reviewed each one, whether
+  /// AI proposed it or they wrote it). [modelName] is kept with topics that
+  /// AI proposed. Returns the new course; its ID is new and unique.
+  Future<Course> createCourse({
+    required LocalizedText name,
+    required List<NewCourseTopic> topics,
+    String? modelName,
+  });
+
   Future<List<Concept>> listConcepts(String courseId);
 
   /// The latest version of each question. Students must only ever receive
@@ -131,4 +141,29 @@ class InvalidResourceException implements Exception {
 
   @override
   String toString() => 'InvalidResourceException($issues)';
+}
+
+/// A topic of a new course, as the instructor kept it.
+class NewCourseTopic {
+  const NewCourseTopic({
+    required this.id,
+    required this.name,
+    this.prerequisites = const [],
+    this.proposedByAi = false,
+    this.sourceLocation,
+  });
+
+  /// Stable and language-independent (see [topicIdFrom]).
+  final String id;
+  final LocalizedText name;
+  final List<String> prerequisites;
+  final bool proposedByAi;
+  final String? sourceLocation;
+}
+
+/// A new course ID from its English name, made unique with a short random
+/// suffix so two instructors' "Networks" never meet.
+String newCourseId(String englishName, String suffix) {
+  final base = topicIdFrom(englishName);
+  return '${base.isEmpty ? 'course' : base}_$suffix';
 }

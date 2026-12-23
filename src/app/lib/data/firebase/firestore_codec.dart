@@ -5,6 +5,7 @@ import 'package:bousla_engine/bousla_engine.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models.dart';
+import '../repositories/content_repository.dart';
 
 /// Document ID of one question version, also used for its answer key.
 String questionDocId(String questionId, int version) =>
@@ -222,3 +223,22 @@ Response responseFromJson(Map<String, dynamic> json) => Response(
       selectedOptionId: json['selected_option_id'] as String,
       displayLanguage: Language.parse(json['display_language'] as String),
     );
+
+/// A topic the instructor kept for a new course, approved by them.
+Map<String, dynamic> conceptToJson(
+  NewCourseTopic t, {
+  required String reviewedBy,
+  String? modelName,
+}) =>
+    {
+      'id': t.id,
+      'name': {'ar': t.name.ar, 'en': t.name.en},
+      'prerequisites': t.prerequisites,
+      'provenance': {
+        'source': t.proposedByAi ? 'ai_draft' : 'team',
+        'status': 'approved',
+        'reviewed_by': reviewedBy,
+        if (t.proposedByAi && modelName != null) 'model': modelName,
+        if (t.sourceLocation != null) 'source_location': t.sourceLocation,
+      },
+    };
